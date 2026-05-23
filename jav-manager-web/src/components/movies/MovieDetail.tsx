@@ -1,11 +1,11 @@
 import { useParams, useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
-import { ArrowLeft, Play, Heart, Star, Clock, Calendar, Film, User, Building2, Tag, Hash } from "lucide-react"
+import { ArrowLeft, Play, Heart, Star, Clock, Calendar, Film, User, Building2, Tag, Hash, FolderOpen } from "lucide-react"
 import { toast } from "sonner"
 import { BlurhashImage } from "./BlurhashImage"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import { useMovie, useToggleFavorite } from "@/services/movieService"
+import { useMovie, useToggleFavorite, useOpenFolder } from "@/services/movieService"
 import { useFilterStore } from "@/stores/filterStore"
 import { getMediaUrl } from "@/services/api"
 
@@ -14,6 +14,7 @@ export function MovieDetail() {
   const navigate = useNavigate()
   const { data: movie, isLoading, isError } = useMovie(imdbId || "")
   const toggleFavorite = useToggleFavorite()
+  const openFolder = useOpenFolder()
 
   const posterUrl = movie?.posterFileLocation
     ? getMediaUrl(`/image/poster/${movie.imdbId}`)
@@ -49,6 +50,10 @@ export function MovieDetail() {
   const handleFilterClick = (key: string, value: string) => {
     useFilterStore.getState().setFilter(key, [value])
     navigate("/")
+  }
+
+  const handleOpenFolder = () => {
+    if (imdbId) openFolder.mutate(imdbId)
   }
 
   if (isLoading) {
@@ -111,25 +116,36 @@ export function MovieDetail() {
                   alt={movie.title}
                   className="w-full aspect-[2/3] rounded-lg shadow-[0_10px_30px_rgba(0,0,0,0.5)]"
                 />
-                <div className="mt-4 flex gap-2">
-                  <Button className="flex-1 min-w-[140px]" size="lg" onClick={handlePlay}>
+                <div className="mt-4 space-y-2">
+                  <Button className="w-full" size="lg" onClick={handlePlay}>
                     <Play className="mr-2 h-5 w-5 fill-current" />
                     Play
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={handleToggleFavorite}
-                    disabled={toggleFavorite.isPending}
-                  >
-                    <Heart
-                      className={`h-5 w-5 transition-colors ${
-                        movie.favorite
-                          ? "fill-red-500 text-red-500"
-                          : "text-muted-foreground"
-                      }`}
-                    />
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={handleToggleFavorite}
+                      disabled={toggleFavorite.isPending}
+                    >
+                      <Heart
+                        className={`h-5 w-5 transition-colors ${
+                          movie.favorite
+                            ? "fill-red-500 text-red-500"
+                            : "text-muted-foreground"
+                        }`}
+                      />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={handleOpenFolder}
+                      disabled={openFolder.isPending}
+                      title="Open in File Explorer"
+                    >
+                      <FolderOpen className="h-5 w-5" />
+                    </Button>
+                  </div>
                 </div>
               </motion.div>
 

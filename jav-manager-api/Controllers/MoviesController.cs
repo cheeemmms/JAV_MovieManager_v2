@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using jav_manager_api.Models.DTOs;
 using jav_manager_api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -89,6 +91,43 @@ public class MoviesController : ControllerBase
 
         return Ok(new { scanned = scannedMovies.Count, total = await _movieService.GetCountAsync() });
     }
+    [HttpPost("{imdbId}/open-folder")]
+    public async Task<ActionResult> OpenFolder(string imdbId)
+    {
+        var movie = await _movieService.GetByImdbIdAsync(imdbId);
+        if (movie == null) return NotFound();
+
+        var locations = movie.MovieLocation.Split('|', StringSplitOptions.RemoveEmptyEntries);
+        if (locations.Length == 0) return NotFound();
+
+        var filePath = locations[0];
+        if (!System.IO.File.Exists(filePath))
+        {
+            var dir = System.IO.Path.GetDirectoryName(filePath);
+            if (dir != null && System.IO.Directory.Exists(dir))
+            {
+                LaunchExplorer(dir);
+                return Ok(new { opened = dir });
+            }
+            return NotFound();
+        }
+
+        LaunchExplorer($"/select,\"{filePath}\"");
+        return Ok(new { opened = filePath });
+    }
+
+    private static void LaunchExplorer(string arguments)
+    {
+        var process = Process.Start("explorer.exe", arguments);
+        if (process != null)
+        {
+            process.WaitForInputIdle(500);
+            SetForegroundWindow(process.MainWindowHandle);
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
 }
 
 public class ScanRequest

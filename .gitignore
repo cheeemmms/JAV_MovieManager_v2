@@ -24,6 +24,7 @@ Logs/
 *.log
 wwwroot/
 publish/
+testfight/
 
 # ===== SQLite =====
 *.db

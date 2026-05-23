@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { fetchJson } from "./api"
+import { toast } from "sonner"
 import type { Movie, MovieViewModel } from "@/types/movie"
 import type { FilterRequest, FilterResponse } from "@/types/filter"
 
@@ -54,6 +55,19 @@ export function useTriggerScan() {
     mutationFn: () => fetchJson<{ message: string }>("/movies/scan", { method: "POST" }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["movies"] })
+    },
+  })
+}
+
+export function useOpenFolder() {
+  return useMutation({
+    mutationFn: (imdbId: string) =>
+      fetchJson<{ opened: string }>(`/movies/${imdbId}/open-folder`, { method: "POST" }),
+    onSuccess: () => {
+      toast.success("Opened in File Explorer")
+    },
+    onError: () => {
+      toast.error("Failed to open folder")
     },
   })
 }
