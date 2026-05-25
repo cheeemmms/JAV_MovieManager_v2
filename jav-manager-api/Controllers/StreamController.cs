@@ -51,4 +51,34 @@ public class StreamController : ControllerBase
 
         return File(subtitle.Value.Content, contentType);
     }
+
+    [HttpGet("{imdbId}/preview.vtt")]
+    public async Task<IActionResult> GetPreviewVtt(string imdbId)
+    {
+        var vttPath = _streamService.GetPreviewVttPath(imdbId);
+        if (vttPath == null)
+        {
+            _ = _streamService.GeneratePreviewAsync(imdbId);
+            return NoContent();
+        }
+        var content = await System.IO.File.ReadAllTextAsync(vttPath);
+        return Content(content, "text/vtt; charset=utf-8");
+    }
+
+    [HttpGet("{imdbId}/preview.jpg")]
+    public IActionResult GetPreviewSprite(string imdbId)
+    {
+        var spritePath = _streamService.GetPreviewSpritePath(imdbId);
+        if (spritePath == null) return NoContent();
+        var stream = new FileStream(spritePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        return new FileStreamResult(stream, "image/jpeg");
+    }
+
+    [HttpGet("{imdbId}/preview-info")]
+    public IActionResult GetPreviewInfo(string imdbId)
+    {
+        var info = _streamService.GetPreviewInfo(imdbId);
+        if (info == null) return NoContent();
+        return Ok(new { number = info.Value.Count, width = info.Value.Width, height = info.Value.Height, column = info.Value.Column });
+    }
 }

@@ -21,6 +21,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(connectionString));
 
 builder.Services.AddSingleton<XmlProcessor>();
+builder.Services.AddSingleton<PreviewThumbnailService>();
 builder.Services.AddScoped<FileScannerService>();
 builder.Services.AddScoped<ActorService>();
 builder.Services.AddScoped<MovieService>();

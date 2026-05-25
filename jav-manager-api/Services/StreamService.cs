@@ -7,10 +7,12 @@ namespace jav_manager_api.Services;
 public class StreamService
 {
     private readonly AppDbContext _context;
+    private readonly PreviewThumbnailService _previewService;
 
-    public StreamService(AppDbContext context)
+    public StreamService(AppDbContext context, PreviewThumbnailService previewService)
     {
         _context = context;
+        _previewService = previewService;
     }
 
     public async Task<StreamInfo?> GetStreamInfoAsync(string imdbId)
@@ -193,6 +195,34 @@ public class StreamService
         }
 
         return null;
+    }
+
+    public string? GetPreviewVttPath(string imdbId)
+    {
+        var filePath = GetMovieFilePath(imdbId);
+        if (filePath == null) return null;
+        return _previewService.GetPreviewVttPath(filePath, imdbId);
+    }
+
+    public string? GetPreviewSpritePath(string imdbId)
+    {
+        var filePath = GetMovieFilePath(imdbId);
+        if (filePath == null) return null;
+        return _previewService.GetSpritePath(filePath, imdbId);
+    }
+
+    public (int Count, int Width, int Height, int Column)? GetPreviewInfo(string imdbId)
+    {
+        var filePath = GetMovieFilePath(imdbId);
+        if (filePath == null) return null;
+        return _previewService.GetPreviewInfo(filePath, imdbId);
+    }
+
+    public async Task<string?> GeneratePreviewAsync(string imdbId)
+    {
+        var filePath = GetMovieFilePath(imdbId);
+        if (filePath == null) return null;
+        return await _previewService.GeneratePreviewAsync(filePath, imdbId);
     }
 }
 

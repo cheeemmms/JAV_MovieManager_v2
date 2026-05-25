@@ -21,12 +21,16 @@ public class FileScannerService
         {
             var allMovies = Directory.GetFiles(rootDirectory, "*.*", SearchOption.AllDirectories)
                 .Where(f => MovieExtensions.Any(ext => f.EndsWith(ext, StringComparison.OrdinalIgnoreCase)))
+                .Where(IsNotPreviewFile)
                 .ToList();
 
             var nfos = dateRange == -1
-                ? Directory.GetFiles(rootDirectory, "*.nfo", SearchOption.AllDirectories).ToList()
+                ? Directory.GetFiles(rootDirectory, "*.nfo", SearchOption.AllDirectories)
+                    .Where(IsNotPreviewFile)
+                    .ToList()
                 : Directory.GetFiles(rootDirectory, "*.nfo", SearchOption.AllDirectories)
                     .Where(f => File.GetCreationTime(f) >= DateTime.Now.AddDays(-dateRange))
+                    .Where(IsNotPreviewFile)
                     .ToList();
 
             movies = ProcessNfos(nfos, allMovies);
@@ -46,10 +50,12 @@ public class FileScannerService
         {
             var allMovies = Directory.GetFiles(rootDirectory, "*.*", SearchOption.AllDirectories)
                 .Where(f => MovieExtensions.Any(ext => f.EndsWith(ext, StringComparison.OrdinalIgnoreCase)))
+                .Where(IsNotPreviewFile)
                 .ToList();
 
             var nfos = Directory.GetFiles(rootDirectory, "*.nfo", SearchOption.AllDirectories)
                 .Where(f => File.GetCreationTime(f) >= startDate)
+                .Where(IsNotPreviewFile)
                 .ToList();
 
             movies = ProcessNfos(nfos, allMovies);
@@ -70,7 +76,9 @@ public class FileScannerService
             var dirs = rootDirectory.Split('|');
             foreach (var dir in dirs)
             {
-                var nfos = Directory.GetFiles(dir.Trim(), "*.nfo", SearchOption.AllDirectories).ToList();
+                var nfos = Directory.GetFiles(dir.Trim(), "*.nfo", SearchOption.AllDirectories)
+                    .Where(IsNotPreviewFile)
+                    .ToList();
                 foreach (var nfo in nfos)
                 {
                     try
@@ -168,5 +176,10 @@ public class FileScannerService
             Log.Error(ex.ToString());
         }
         return movies;
+    }
+
+    private static bool IsNotPreviewFile(string path)
+    {
+        return !path.Contains($"{Path.DirectorySeparatorChar}.preview{Path.DirectorySeparatorChar}");
     }
 }
