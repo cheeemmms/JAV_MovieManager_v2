@@ -58,7 +58,8 @@ public class StreamController : ControllerBase
         var vttPath = _streamService.GetPreviewVttPath(imdbId);
         if (vttPath == null)
         {
-            _ = _streamService.GeneratePreviewAsync(imdbId);
+            if (_streamService.IsPreviewGenerationEnabled())
+                _ = _streamService.GeneratePreviewAsync(imdbId);
             return NoContent();
         }
         var content = await System.IO.File.ReadAllTextAsync(vttPath);
@@ -80,5 +81,13 @@ public class StreamController : ControllerBase
         var info = _streamService.GetPreviewInfo(imdbId);
         if (info == null) return NoContent();
         return Ok(new { number = info.Value.Count, width = info.Value.Width, height = info.Value.Height, column = info.Value.Column });
+    }
+
+    [HttpGet("{imdbId}/preview-status")]
+    public IActionResult GetPreviewStatus(string imdbId)
+    {
+        var progress = _streamService.GetPreviewProgress(imdbId);
+        if (progress == null) return NoContent();
+        return Ok(new { status = progress.Status, progress = progress.Progress, error = progress.Error });
     }
 }

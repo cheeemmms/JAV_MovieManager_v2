@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using Serilog;
 
 namespace jav_manager_api.Services;
@@ -6,6 +8,20 @@ namespace jav_manager_api.Services;
 public class PreviewThumbnailService
 {
     private static readonly SemaphoreSlim _genSemaphore = new(1, 1);
+    private static readonly ConcurrentDictionary<string, PreviewProgress> _progress = new();
+
+    public class PreviewProgress
+    {
+        public string Status { get; set; } = "generating";
+        public double Progress { get; set; }
+        public string? Error { get; set; }
+    }
+
+    public PreviewProgress? GetProgress(string imdbId)
+    {
+        _progress.TryGetValue(imdbId, out var p);
+        return p;
+    }
 
     public string? GetPreviewVttPath(string movieFilePath, string imdbId)
     {
@@ -116,31 +132,35 @@ public class PreviewThumbnailService
             if (!File.Exists(spritePath))
             {
                 var tileFilter = $"fps=1/{interval},scale={thumbWidth}:{thumbHeight},tile={columns}x{rows}";
-                var args = $"-y -i \"{movieFilePath}\" -vf \"{tileFilter}\" -q:v 5 -an \"{spritePath}\"";
 
                 Log.Debug("Generating preview sprite for {ImdbId}: {Count} thumbs, {Cols}x{Rows} tile", imdbId, count, columns, rows);
 
-                var process = new Process
-                {
-                    StartInfo = new ProcessStartInfo
-                    {
-                        FileName = ffmpegPath,
-                        Arguments = args,
-                        UseShellExecute = false,
-                        CreateNoWindow = true,
-                        RedirectStandardError = true,
-                    }
-                };
+                _progress[imdbId] = new PreviewProgress { Status = "generating", Progress = 0 };
 
-                process.Start();
-                var stderr = await process.StandardError.ReadToEndAsync();
-                await process.WaitForExitAsync();
-
-                if (process.ExitCode != 0 || !File.Exists(spritePath))
+                var progressAction = new Action<double>(pct =>
                 {
-                    Log.Warning("FFmpeg failed for {ImdbId} (exit {Code}): {Error}", imdbId, process.ExitCode, stderr[..Math.Min(stderr.Length, 500)]);
+                    if (_progress.TryGetValue(imdbId, out var p))
+                        p.Progress = pct;
+                });
+
+                var hwMethods = new[] { "cuda", "d3d11va", "auto", null };
+                var success = false;
+                foreach (var hw in hwMethods)
+                {
+                    _progress[imdbId].Progress = 0;
+                    success = await RunFfmpegAsync(ffmpegPath, movieFilePath, tileFilter, spritePath, imdbId, duration, hwMethod: hw, onProgress: progressAction);
+                    if (success && File.Exists(spritePath)) break;
+                    if (hw != null)
+                        Log.Debug("FFmpeg {Method} failed for {ImdbId}, trying next method", hw, imdbId);
+                }
+
+                if (!success || !File.Exists(spritePath))
+                {
+                    _progress[imdbId] = new PreviewProgress { Status = "failed", Error = "FFmpeg generation failed" };
                     return null;
                 }
+
+                _progress[imdbId] = new PreviewProgress { Status = "completed", Progress = 100 };
 
                 Log.Information("Preview sprite generated for {ImdbId}: {Count} thumbs, {Size}KB", imdbId, count, new FileInfo(spritePath).Length / 1024);
             }
@@ -151,6 +171,7 @@ public class PreviewThumbnailService
         catch (Exception ex)
         {
             Log.Error(ex, "Error generating preview for {ImdbId}", imdbId);
+            _progress[imdbId] = new PreviewProgress { Status = "failed", Error = ex.Message };
             return null;
         }
         finally
@@ -183,6 +204,59 @@ public class PreviewThumbnailService
         }
 
         File.WriteAllText(vttPath, sb.ToString(), System.Text.Encoding.UTF8);
+    }
+
+    private static async Task<bool> RunFfmpegAsync(
+        string ffmpegPath, string inputPath, string vfFilter, string outputPath,
+        string imdbId, double totalDuration, string? hwMethod, Action<double>? onProgress = null)
+    {
+        var hwAccel = hwMethod != null ? $"-hwaccel {hwMethod} " : "";
+        var args = $"{hwAccel}-y -i \"{inputPath}\" -vf \"{vfFilter}\" -q:v 5 -an -progress pipe:1 -nostats \"{outputPath}\"";
+        var msRegex = new Regex(@"^out_time_ms=(\d+)", RegexOptions.Compiled);
+
+        var process = new Process
+        {
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = ffmpegPath,
+                Arguments = args,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            }
+        };
+
+        process.Start();
+
+        var stderrTask = process.StandardError.ReadToEndAsync();
+
+        if (onProgress != null)
+        {
+            string? line;
+            while ((line = await process.StandardOutput.ReadLineAsync()) != null)
+            {
+                var match = msRegex.Match(line);
+                if (match.Success && long.TryParse(match.Groups[1].Value, out var us))
+                {
+                    var seconds = us / 1_000_000.0;
+                    var pct = Math.Min(99.9, seconds / totalDuration * 100.0);
+                    onProgress(Math.Round(pct, 1));
+                }
+            }
+        }
+
+        await process.WaitForExitAsync();
+        var stderr = await stderrTask;
+
+        if (process.ExitCode != 0)
+        {
+            Log.Warning("FFmpeg failed for {ImdbId} (exit {Code}, hw={Method}): {Error}",
+                imdbId, process.ExitCode, hwMethod ?? "cpu", stderr[..Math.Min(stderr.Length, 500)]);
+            return false;
+        }
+
+        return true;
     }
 
     private static double GetVideoDuration(string filePath, string ffmpegPath)

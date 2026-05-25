@@ -8,6 +8,7 @@ import { ArtPlayerWrapper } from "./ArtPlayerWrapper"
 import { MovieCard } from "@/components/movies/MovieCard"
 import { useMovie, useToggleFavorite } from "@/services/movieService"
 import { fetchJson, getMediaUrl } from "@/services/api"
+import { useSettings } from "@/services/settingsService"
 import { usePlayerStore } from "@/stores/playerStore"
 import { usePlaybackRecording } from "@/hooks/usePlaybackRecording"
 import type { MovieViewModel } from "@/types/movie"
@@ -71,12 +72,14 @@ export function VideoPlayer() {
 
   const streamUrl = getMediaUrl(`/stream/${imdbId}`)
   const subtitleUrl = getMediaUrl(`/stream/${imdbId}/subtitle`)
+  const isTouchDevice = !window.matchMedia("(hover: hover)").matches
   const previewUrl = getMediaUrl(`/stream/${imdbId}/preview.vtt`)
   const posterUrl = movie?.posterFileLocation
     ? getMediaUrl(`/image/poster/${imdbId}`)
     : ""
 
   const { startRecording, endRecording } = usePlaybackRecording(imdbId ?? "")
+  const { data: settings } = useSettings()
 
   useEffect(() => {
     if (imdbId) setCurrent(imdbId)
@@ -88,8 +91,67 @@ export function VideoPlayer() {
   }, [imdbId, setCurrent, setPlaying, setProgress])
 
   useEffect(() => {
-    fetch(previewUrl).catch(() => {})
-  }, [previewUrl])
+    const previewEnabled = !settings || settings.PreviewGenerationEnabled !== "false"
+    const currentImdbId = imdbId
+    if (!previewEnabled || !currentImdbId || isTouchDevice) return
+
+    let toastId: string | number | undefined
+    let pollTimer: ReturnType<typeof setInterval> | undefined
+    let aborted = false
+
+    const pollProgress = async () => {
+      if (aborted) return
+      try {
+        const statusUrl = getMediaUrl(`/stream/${currentImdbId}/preview-status`)
+        const res = await fetch(statusUrl)
+        if (!res.ok) return
+        const data = await res.json() as { status: string; progress: number; error?: string }
+
+        if (data.status === "generating") {
+          if (!toastId) {
+            toastId = toast.loading(`Generating preview thumbnails... ${data.progress}%`)
+          } else {
+            toast.loading(`Generating preview thumbnails... ${data.progress}%`, { id: toastId })
+          }
+        } else if (data.status === "completed") {
+          if (pollTimer) clearInterval(pollTimer)
+          pollTimer = undefined
+          if (toastId) {
+            toast.success("Preview thumbnails generated", { id: toastId })
+          } else {
+            toast.success("Preview thumbnails generated")
+          }
+        } else if (data.status === "failed") {
+          if (pollTimer) clearInterval(pollTimer)
+          pollTimer = undefined
+          if (toastId) toast.dismiss(toastId)
+          toastId = undefined
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    const trigger = async () => {
+      try {
+        const res = await fetch(previewUrl)
+        if (res.status === 204) {
+          pollProgress()
+          pollTimer = setInterval(pollProgress, 1500)
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    trigger()
+
+    return () => {
+      aborted = true
+      if (pollTimer) clearInterval(pollTimer)
+      if (toastId) toast.dismiss(toastId)
+    }
+  }, [previewUrl, settings, imdbId])
 
   const showResumePrompt = dismissedFor !== imdbId && movie != null && movie.progress > 0 && movie.progress < 95
 
@@ -233,10 +295,10 @@ export function VideoPlayer() {
       <div className="relative w-full h-[calc(100vh-70px)] max-sm:aspect-video max-sm:h-auto">
         <div className="absolute inset-0">
           <ArtPlayerWrapper
+            imdbId={imdbId ?? ""}
             videoUrl={streamUrl}
             posterUrl={posterUrl}
             subtitleUrl={subtitleUrl}
-            previewUrl={previewUrl}
             autoplay={!showResumePrompt}
             onReady={handleReady}
             onTimeUpdate={handleTimeUpdate}

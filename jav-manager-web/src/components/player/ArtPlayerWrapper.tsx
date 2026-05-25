@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react"
 import Artplayer from "artplayer"
 import type { Option } from "artplayer"
+import { API_BASE } from "@/lib/constants"
 
 interface ArtPlayerWrapperProps {
+  imdbId: string
   videoUrl: string
   posterUrl?: string
   subtitleUrl?: string
-  previewUrl?: string
   autoplay?: boolean
   onTimeUpdate?: (currentTime: number, duration: number) => void
   onPlay?: () => void
@@ -25,10 +26,10 @@ interface ThumbConfig {
 }
 
 export function ArtPlayerWrapper({
+  imdbId,
   videoUrl,
   posterUrl,
   subtitleUrl,
-  previewUrl,
   autoplay = false,
   onTimeUpdate,
   onPlay,
@@ -47,11 +48,16 @@ export function ArtPlayerWrapper({
   })
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setThumbConfig(null)
-    if (!previewUrl) return
+    if (!imdbId) return
+
+    const token = (() => {
+      try { return localStorage.getItem("jav-manager-auth-token") } catch { return null }
+    })()
+    const tokenParam = token ? `?token=${encodeURIComponent(token)}` : ""
+    const infoUrl = `${API_BASE}/stream/${imdbId}/preview-info${tokenParam}`
+
     const controller = new AbortController()
-    const infoUrl = previewUrl.replace(/\.vtt$/i, "-info")
     fetch(infoUrl, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) return null
@@ -60,7 +66,7 @@ export function ArtPlayerWrapper({
       .then((data) => {
         if (!data || controller.signal.aborted) return
         setThumbConfig({
-          url: previewUrl.replace(/\.vtt$/i, ".jpg"),
+          url: `${API_BASE}/stream/${imdbId}/preview.jpg${tokenParam}`,
           number: data.number,
           width: data.width,
           height: data.height,
@@ -69,7 +75,7 @@ export function ArtPlayerWrapper({
       })
       .catch(() => {})
     return () => controller.abort()
-  }, [previewUrl])
+  }, [imdbId])
 
   useEffect(() => {
     if (!containerRef.current) return

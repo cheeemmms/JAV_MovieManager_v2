@@ -224,6 +224,19 @@ public class StreamService
         if (filePath == null) return null;
         return await _previewService.GeneratePreviewAsync(filePath, imdbId);
     }
+
+    public bool IsPreviewGenerationEnabled()
+    {
+        var setting = _context.UserSettings.FirstOrDefault(s => s.Key == "PreviewGenerationEnabled");
+        return setting == null || setting.Value != "false";
+    }
+
+    public PreviewThumbnailService.PreviewProgress? GetPreviewProgress(string imdbId)
+    {
+        var filePath = GetMovieFilePath(imdbId);
+        if (filePath == null) return null;
+        return _previewService.GetProgress(imdbId);
+    }
 }
 
 public class StreamInfo

@@ -25,6 +25,7 @@ const settingsSchema = z.object({
   dateRange: z.number().min(-1),
   scrapeActorInfo: z.boolean(),
   forceUpdate: z.boolean(),
+  previewGenerationEnabled: z.boolean(),
 })
 
 type SettingsForm = z.infer<typeof settingsSchema>
@@ -52,6 +53,7 @@ export function SettingsViewer() {
       dateRange: -1,
       scrapeActorInfo: false,
       forceUpdate: false,
+      previewGenerationEnabled: true,
     },
   })
 
@@ -76,6 +78,7 @@ export function SettingsViewer() {
         dateRange: Number(settings.ScanDateRange) || -1,
         scrapeActorInfo: settings.ScanScrapeActorInfo === "true",
         forceUpdate: settings.ScanForceUpdate === "true",
+        previewGenerationEnabled: settings.PreviewGenerationEnabled !== "false",
       })
     }
   }, [settings, reset])
@@ -88,6 +91,7 @@ export function SettingsViewer() {
         ScanDateRange: String(data.dateRange),
         ScanScrapeActorInfo: String(data.scrapeActorInfo),
         ScanForceUpdate: String(data.forceUpdate),
+        PreviewGenerationEnabled: String(data.previewGenerationEnabled),
       })
       toast.success("Settings saved successfully")
     } catch {
@@ -270,6 +274,32 @@ export function SettingsViewer() {
               <label htmlFor="forceUpdate" className="text-sm font-medium cursor-pointer">
                 Force update existing movies
               </label>
+            </div>
+
+            <Separator />
+
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold">Playback</h3>
+              <div className="flex items-center gap-2">
+                <Controller
+                  name="previewGenerationEnabled"
+                  control={control}
+                  render={({ field }) => (
+                    <Checkbox
+                      id="previewGenerationEnabled"
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  )}
+                />
+                <label htmlFor="previewGenerationEnabled" className="text-sm font-medium cursor-pointer">
+                  Generate timeline preview thumbnails
+                </label>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Automatically generate hover preview thumbnails when playing a video.
+                Disable to reduce CPU usage on slower machines.
+              </p>
             </div>
           </div>
 
