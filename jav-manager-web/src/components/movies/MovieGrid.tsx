@@ -175,7 +175,7 @@ export function MovieGrid() {
       ) : (
       <VirtuosoGrid
         ref={gridRef}
-        style={{ height: "calc(100vh - 4rem)" }}
+        useWindowScroll
         totalCount={rows.length}
         data={rows}
         initialTopMostItemIndex={initialTopMostItemIndex}
