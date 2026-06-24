@@ -80,6 +80,11 @@ export function ArtPlayerWrapper({
   useEffect(() => {
     if (!containerRef.current) return
 
+    // 根据设备类型设置不同的快进/快退步长
+    // PC端：5秒，移动端：2秒
+    const isMobile = !window.matchMedia("(hover: hover)").matches
+    Artplayer.SEEK_STEP = isMobile ? 2 : 5
+
     const option: Option = {
       container: containerRef.current,
       url: videoUrl,
