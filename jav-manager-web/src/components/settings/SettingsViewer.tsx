@@ -4,11 +4,12 @@ import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { ScanLine, Save, Loader2, AlertTriangle, RefreshCw, Copy, X, Shield, Wifi, Globe, Key, Trash2 } from "lucide-react"
+import { ScanLine, Save, Loader2, AlertTriangle, RefreshCw, Copy, X, Shield, Wifi, Globe, Key, Trash2, FolderOpen, Image, Calendar, Users, RotateCcw, PlayCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Separator } from "@/components/ui/separator"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useSettings, useSaveSettings, useTriggerScan } from "@/services/settingsService"
 import {
   getAuthStatus,
@@ -116,7 +117,7 @@ export function SettingsViewer() {
 
   if (isLoading && !loadingTimedOut) {
     return (
-      <div className="max-w-[1400px] mx-auto px-6 py-8">
+      <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -126,7 +127,7 @@ export function SettingsViewer() {
 
   if (isLoading && loadingTimedOut) {
     return (
-      <div className="max-w-[1400px] mx-auto px-6 py-8">
+      <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="flex flex-col items-center justify-center py-20 gap-4">
           <AlertTriangle className="h-8 w-8 text-amber-500" />
           <p className="text-muted-foreground">Loading is taking longer than expected</p>
@@ -141,7 +142,7 @@ export function SettingsViewer() {
 
   if (isError) {
     return (
-      <div className="max-w-[1400px] mx-auto px-6 py-8">
+      <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="flex flex-col items-center justify-center py-20 gap-4">
           <AlertTriangle className="h-8 w-8 text-destructive" />
           <p className="text-muted-foreground">
@@ -157,207 +158,234 @@ export function SettingsViewer() {
   }
 
   return (
-    <div className="max-w-[1400px] mx-auto px-6 py-8">
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold">Settings</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Configure your movie library and scanning options
-          </p>
+    <div className="max-w-4xl mx-auto px-4 py-8">
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold">Settings</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Configure your movie library and scanning options
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FolderOpen className="h-5 w-5" />
+                Movie Library
+              </CardTitle>
+              <CardDescription>
+                Configure your movie and actor photo directories
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                <div className="space-y-3">
+                  <label htmlFor="movieDirectory" className="text-sm font-medium flex items-center gap-2">
+                    <FolderOpen className="h-4 w-4" />
+                    Movie Directory
+                  </label>
+                  <Input
+                    id="movieDirectory"
+                    placeholder="e.g. D:\Movies\JAV"
+                    className="h-11"
+                    {...register("movieDirectory")}
+                  />
+                  {errors.movieDirectory && (
+                    <p className="text-sm text-destructive">{errors.movieDirectory.message}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    The root directory containing your movie folders with .nfo metadata files
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <label htmlFor="actorPhotoDirectory" className="text-sm font-medium flex items-center gap-2">
+                    <Image className="h-4 w-4" />
+                    Actor Photo Directory
+                  </label>
+                  <Input
+                    id="actorPhotoDirectory"
+                    placeholder="e.g. D:\Photos\Actors"
+                    className="h-11"
+                    {...register("actorPhotoDirectory")}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Directory containing actor photos named as ActorName.jpg
+                  </p>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-5">
+                  <div>
+                    <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                      <Calendar className="h-4 w-4" />
+                      Scan Options
+                    </h3>
+
+                    <div className="space-y-3">
+                      <div className="space-y-2">
+                        <label htmlFor="dateRange" className="text-sm font-medium">
+                          Date Range Filter
+                        </label>
+                        <Controller
+                          name="dateRange"
+                          control={control}
+                          render={({ field }) => (
+                            <select
+                              id="dateRange"
+                              className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              value={field.value}
+                              onChange={(e) => field.onChange(Number(e.target.value))}
+                            >
+                              <option value={-1}>All time</option>
+                              <option value={1}>Today</option>
+                              <option value={7}>Last 7 days</option>
+                              <option value={30}>Last 30 days</option>
+                              <option value={90}>Last 90 days</option>
+                            </select>
+                          )}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Only scan movie files modified within this time range
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-4">
+                        <div className="flex items-center gap-2">
+                          <Controller
+                            name="scrapeActorInfo"
+                            control={control}
+                            render={({ field }) => (
+                              <Checkbox
+                                id="scrapeActorInfo"
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            )}
+                          />
+                          <label htmlFor="scrapeActorInfo" className="text-sm font-medium cursor-pointer">
+                            <span className="flex items-center gap-1">
+                              <Users className="h-3 w-3" />
+                              Scrape actor info
+                            </span>
+                          </label>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Controller
+                            name="forceUpdate"
+                            control={control}
+                            render={({ field }) => (
+                              <Checkbox
+                                id="forceUpdate"
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            )}
+                          />
+                          <label htmlFor="forceUpdate" className="text-sm font-medium cursor-pointer">
+                            <span className="flex items-center gap-1">
+                              <RotateCcw className="h-3 w-3" />
+                              Force update
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-semibold flex items-center gap-2">
+                      <PlayCircle className="h-4 w-4" />
+                      Playback
+                    </h3>
+                    <div className="flex items-center gap-2">
+                      <Controller
+                        name="previewGenerationEnabled"
+                        control={control}
+                        render={({ field }) => (
+                          <Checkbox
+                            id="previewGenerationEnabled"
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        )}
+                      />
+                      <label htmlFor="previewGenerationEnabled" className="text-sm font-medium cursor-pointer">
+                        Generate timeline preview thumbnails
+                      </label>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Automatically generate hover preview thumbnails when playing a video.
+                      Disable to reduce CPU usage on slower machines.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-3 pt-4">
+                  <Button
+                    type="button"
+                    variant="default"
+                    onClick={handleScan}
+                    disabled={scanMutation.isPending}
+                    className="flex items-center gap-2"
+                  >
+                    {scanMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Scanning...
+                      </>
+                    ) : (
+                      <>
+                        <ScanLine className="h-4 w-4" />
+                        Start Scan
+                      </>
+                    )}
+                  </Button>
+
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    disabled={saveMutation.isPending || !isDirty}
+                    className="flex items-center gap-2"
+                  >
+                    {saveMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-4 w-4" />
+                        Save Settings
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         </div>
 
-        <Separator />
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-          <div className="space-y-4">
-            <h2 className="text-lg font-semibold">Movie Library</h2>
-
-            <div className="space-y-2">
-              <label htmlFor="movieDirectory" className="text-sm font-medium">
-                Movie Directory
-              </label>
-              <div className="flex gap-2">
-                <Input
-                  id="movieDirectory"
-                  placeholder="e.g. D:\Movies\JAV"
-                  className="flex-1"
-                  {...register("movieDirectory")}
-                />
-              </div>
-              {errors.movieDirectory && (
-                <p className="text-sm text-destructive">{errors.movieDirectory.message}</p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                The root directory containing your movie folders with .nfo metadata files
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="actorPhotoDirectory" className="text-sm font-medium">
-                Actor Photo Directory
-              </label>
-              <div className="flex gap-2">
-                <Input
-                  id="actorPhotoDirectory"
-                  placeholder="e.g. D:\Photos\Actors"
-                  className="flex-1"
-                  {...register("actorPhotoDirectory")}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Directory containing actor photos named as ActorName.jpg
-              </p>
-            </div>
-          </div>
-
-          <Separator />
-
-          <div className="space-y-4">
-            <h2 className="text-lg font-semibold">Scan Options</h2>
-
-            <div className="space-y-2">
-              <label htmlFor="dateRange" className="text-sm font-medium">
-                Date Range Filter
-              </label>
-              <Controller
-                name="dateRange"
-                control={control}
-                render={({ field }) => (
-                  <select
-                    id="dateRange"
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    value={field.value}
-                    onChange={(e) => field.onChange(Number(e.target.value))}
-                  >
-                    <option value={-1}>All time</option>
-                    <option value={1}>Today</option>
-                    <option value={7}>Last 7 days</option>
-                    <option value={30}>Last 30 days</option>
-                    <option value={90}>Last 90 days</option>
-                  </select>
-                )}
-              />
-              <p className="text-xs text-muted-foreground">
-                Only scan movie files modified within this time range
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Controller
-                name="scrapeActorInfo"
-                control={control}
-                render={({ field }) => (
-                  <Checkbox
-                    id="scrapeActorInfo"
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                )}
-              />
-              <label htmlFor="scrapeActorInfo" className="text-sm font-medium cursor-pointer">
-                Scrape actor information
-              </label>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Controller
-                name="forceUpdate"
-                control={control}
-                render={({ field }) => (
-                  <Checkbox
-                    id="forceUpdate"
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                )}
-              />
-              <label htmlFor="forceUpdate" className="text-sm font-medium cursor-pointer">
-                Force update existing movies
-              </label>
-            </div>
-
-            <Separator />
-
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold">Playback</h3>
-              <div className="flex items-center gap-2">
-                <Controller
-                  name="previewGenerationEnabled"
-                  control={control}
-                  render={({ field }) => (
-                    <Checkbox
-                      id="previewGenerationEnabled"
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  )}
-                />
-                <label htmlFor="previewGenerationEnabled" className="text-sm font-medium cursor-pointer">
-                  Generate timeline preview thumbnails
-                </label>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Automatically generate hover preview thumbnails when playing a video.
-                Disable to reduce CPU usage on slower machines.
-              </p>
-            </div>
-          </div>
-
-          <Separator />
-
-          <div className="space-y-4">
-            <h2 className="text-lg font-semibold">Actions</h2>
-
-            <div className="flex flex-wrap gap-3">
-              <Button
-                type="button"
-                variant="default"
-                onClick={handleScan}
-                disabled={scanMutation.isPending}
-              >
-                {scanMutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Scanning...
-                  </>
-                ) : (
-                  <>
-                    <ScanLine className="mr-2 h-4 w-4" />
-                    Start Scan
-                  </>
-                )}
-              </Button>
-
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={saveMutation.isPending || !isDirty}
-              >
-                {saveMutation.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="mr-2 h-4 w-4" />
-                    Save Settings
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-        </form>
-
-        <Separator />
-
         <div className="space-y-6">
-          <h2 className="text-lg font-semibold">Remote Access</h2>
-          <p className="text-sm text-muted-foreground">
-            Access your library from your phone or tablet on the same home network.
-            Enable this in <code className="rounded bg-muted px-1 text-xs">appsettings.json</code> (RemoteAccess.Enabled = true).
-          </p>
-          <RemoteAccessPanel />
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Key className="h-5 w-5" />
+                Remote Access
+              </CardTitle>
+              <CardDescription>
+                Access your library from other devices
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RemoteAccessPanel />
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
@@ -460,13 +488,14 @@ function RemoteAccessPanel() {
             ? "Password is set. Change it below (will revoke all sessions)."
             : "No password set. Set one to enable remote access."}
         </p>
-        <div className="grid grid-cols-2 gap-2 max-w-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <Input
             type="password"
             placeholder="Password (min 4 chars)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             disabled={passwordSaving}
+            className="h-10"
           />
           <Input
             type="password"
@@ -474,6 +503,7 @@ function RemoteAccessPanel() {
             value={passwordConfirm}
             onChange={(e) => setPasswordConfirm(e.target.value)}
             disabled={passwordSaving}
+            className="h-10"
           />
         </div>
         <Button
@@ -481,6 +511,7 @@ function RemoteAccessPanel() {
           size="sm"
           onClick={handleSetPassword}
           disabled={passwordSaving || !password || !passwordConfirm}
+          className="w-full sm:w-auto"
         >
           {passwordSaving ? (
             <><Loader2 className="mr-2 h-3 w-3 animate-spin" />Saving...</>
@@ -501,20 +532,17 @@ function RemoteAccessPanel() {
           <div className="space-y-2">
             {networkInfo.localIPs.map((ip) => (
               <div key={ip} className="flex items-center gap-2 text-sm">
-                <code className="rounded bg-muted px-2 py-1 text-xs">
+                <code className="rounded bg-muted px-2 py-1 text-xs font-mono flex-1 truncate">
                   https://{ip}:{networkInfo.port}
                 </code>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-6 w-6"
+                  className="h-7 w-7 shrink-0"
                   onClick={() => handleCopyIp(`https://${ip}:${networkInfo.port}`)}
                 >
                   <Copy className="h-3 w-3" />
                 </Button>
-                {copiedIp === `https://${ip}:${networkInfo.port}` && (
-                  <span className="text-xs text-green-600">Copied!</span>
-                )}
               </div>
             ))}
             <p className="text-xs text-muted-foreground">
@@ -569,10 +597,10 @@ function RemoteAccessPanel() {
             {sessions.map((s) => (
               <div
                 key={s.id}
-                className="flex items-center justify-between rounded-md border px-4 py-2"
+                className="flex items-center justify-between rounded-md border px-3 py-2"
               >
-                <div className="space-y-0.5">
-                  <p className="text-sm font-medium">{s.deviceType}</p>
+                <div className="space-y-0.5 min-w-0">
+                  <p className="text-sm font-medium truncate">{s.deviceType}</p>
                   <p className="text-xs text-muted-foreground">
                     Last active: {new Date(s.lastActiveAt).toLocaleString()}
                   </p>
@@ -583,7 +611,7 @@ function RemoteAccessPanel() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-destructive hover:text-destructive"
+                  className="h-7 w-7 text-destructive hover:text-destructive shrink-0 ml-2"
                   onClick={() => handleRevokeSession(s.id)}
                 >
                   <X className="h-4 w-4" />
@@ -593,7 +621,7 @@ function RemoteAccessPanel() {
             <Button
               variant="outline"
               size="sm"
-              className="text-destructive"
+              className="text-destructive w-full sm:w-auto"
               onClick={handleRevokeAll}
             >
               <Trash2 className="mr-2 h-3 w-3" />
