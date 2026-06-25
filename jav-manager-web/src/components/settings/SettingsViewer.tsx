@@ -413,7 +413,7 @@ function RemoteAccessPanel() {
   const [password, setPassword] = useState("")
   const [passwordConfirm, setPasswordConfirm] = useState("")
   const [passwordSaving, setPasswordSaving] = useState(false)
-  const [copiedIp, setCopiedIp] = useState("")
+  const [, setCopiedIp] = useState("")
 
   const handleSetPassword = async () => {
     if (password.length < 4) {
