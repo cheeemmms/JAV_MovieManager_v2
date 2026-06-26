@@ -96,20 +96,20 @@ export function MovieDetail() {
         )}
 
         <div className="relative flex-1">
-          <div className="max-w-[1400px] mx-auto px-6 py-6">
+          <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-4 md:py-6">
             <button
               onClick={handleBack}
-              className="inline-flex items-center gap-1.5 text-eyebrow mb-6 hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-1.5 text-eyebrow mb-4 md:mb-6 px-2 py-2 -ml-2 hover:text-foreground transition-colors active:opacity-60"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeft className="h-4 w-4" />
               Back
             </button>
 
-            <div className="flex flex-col md:flex-row gap-8">
+            <div className="flex flex-col md:flex-row gap-6 md:gap-8">
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                className="shrink-0 w-56 md:w-64 mx-auto md:mx-0"
+                className="shrink-0 w-40 md:w-64 mx-auto md:mx-0"
               >
                 <BlurhashImage
                   src={posterUrl}
@@ -127,10 +127,10 @@ export function MovieDetail() {
                 <p className="text-xs font-mono tracking-[0.15em] text-[var(--brand-500)] font-semibold uppercase">
                   {movie.imdbId}
                 </p>
-                <h1 className="mt-2 text-3xl font-bold tracking-tight leading-tight">{movie.title}</h1>
+                <h1 className="mt-2 text-2xl md:text-3xl font-bold tracking-tight leading-tight">{movie.title}</h1>
 
                 <div className="mt-5 flex items-center gap-2">
-                  <Button className="rounded-full" size="lg" onClick={handlePlay}>
+                  <Button className="rounded-full flex-1 md:flex-none" size="lg" onClick={handlePlay}>
                     <Play className="mr-2 h-4 w-4 fill-current" />
                     Play
                   </Button>
@@ -152,7 +152,7 @@ export function MovieDetail() {
                   <Button
                     variant="outline"
                     size="icon"
-                    className="rounded-full"
+                    className="rounded-full hidden md:inline-flex"
                     onClick={handleOpenFolder}
                     disabled={openFolder.isPending}
                     title="Open in File Explorer"
@@ -161,7 +161,7 @@ export function MovieDetail() {
                   </Button>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
+                <div className="mt-4 flex flex-wrap items-center gap-x-3 md:gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
                   {movie.year > 0 && (
                     <span className="inline-flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5" />
@@ -203,9 +203,9 @@ export function MovieDetail() {
                   </div>
                 )}
 
-                <Separator className="my-5" />
+                <Separator className="my-4 md:my-5" />
 
-                <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
+                <div className="flex flex-wrap gap-x-4 md:gap-x-6 gap-y-2.5 md:gap-y-3 text-sm">
                   {movie.director && (
                     <div className="flex items-center gap-2">
                       <User className="h-3.5 w-3.5 text-muted-foreground" />
@@ -255,10 +255,10 @@ export function MovieDetail() {
 
                 {(movie.actors.length > 0 || movie.genres.length > 0 || movie.tags.length > 0) && (
                   <>
-                    <Separator className="my-6" />
+                    <Separator className="my-4 md:my-6" />
 
                     {movie.actors.length > 0 && (
-                      <div className="mb-4">
+                      <div className="mb-3 md:mb-4">
                         <h3 className="text-eyebrow mb-2">
                           Actors
                         </h3>
@@ -276,7 +276,7 @@ export function MovieDetail() {
                       </div>
                     )}
 
-                    <div className="flex flex-wrap gap-8">
+                    <div className="flex flex-col md:flex-row gap-6 md:gap-8">
                       {movie.genres.length > 0 && (
                         <div>
                           <h3 className="text-eyebrow mb-2 flex items-center gap-1">
@@ -326,7 +326,7 @@ export function MovieDetail() {
       </section>
 
       {(fanartUrl || movie.plot) && (
-        <section className="snap-start min-h-screen flex flex-col items-center justify-center bg-background px-6">
+        <section className="snap-start min-h-screen flex flex-col items-center justify-center bg-background px-4 md:px-6">
           {fanartUrl && (
             <motion.img
               initial={{ opacity: 0, y: 30 }}
@@ -347,7 +347,7 @@ export function MovieDetail() {
               transition={{ duration: 0.5, delay: 0.15 }}
               className="mt-8 max-w-2xl w-full"
             >
-              <div className="rounded-[var(--radius)] bg-card/70 backdrop-blur-2xl backdrop-saturate-[1.5] border border-border/50 p-8 shadow-lg">
+              <div className="rounded-[var(--radius)] bg-card/70 backdrop-blur-2xl backdrop-saturate-[1.5] border border-border/50 p-5 md:p-8 shadow-lg">
                 <h3 className="text-eyebrow mb-3">
                   Synopsis
                 </h3>
