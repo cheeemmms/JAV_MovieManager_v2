@@ -9,7 +9,7 @@ export function TrendChart({ stats }: TrendChartProps) {
   if (stats.trend.length === 0) {
     return (
       <div className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md">
-        <h3 className="mb-3 text-sm font-semibold">Daily Plays (30d)</h3>
+        <h3 className="text-eyebrow mb-3">Activity</h3>
         <div className="flex h-[240px] items-center justify-center text-sm text-muted-foreground">
           No play data yet
         </div>

@@ -140,7 +140,7 @@ export function Heatmap({ stats }: HeatmapProps) {
                 <div
                   key={i}
                   title={`${cell.date}: ${cell.count} plays`}
-                  className={`w-[12px] h-[12px] rounded-sm ${getColor(cell.count, maxCount)}`}
+                  className={`w-[12px] h-[12px] rounded-full ${getColor(cell.count, maxCount)}`}
                 />
               ))}
             </div>
@@ -150,11 +150,11 @@ export function Heatmap({ stats }: HeatmapProps) {
 
       <div className="mt-2 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
         <span>Less</span>
-        <div className="h-3 w-3 rounded-sm bg-muted" />
-        <div className="h-3 w-3 rounded-sm bg-emerald-400/25" />
-        <div className="h-3 w-3 rounded-sm bg-emerald-400/50" />
-        <div className="h-3 w-3 rounded-sm bg-emerald-400/75" />
-        <div className="h-3 w-3 rounded-sm bg-emerald-400" />
+        <div className="h-3 w-3 rounded-full bg-muted" />
+        <div className="h-3 w-3 rounded-full bg-emerald-400/25" />
+        <div className="h-3 w-3 rounded-full bg-emerald-400/50" />
+        <div className="h-3 w-3 rounded-full bg-emerald-400/75" />
+        <div className="h-3 w-3 rounded-full bg-emerald-400" />
         <span>More</span>
       </div>
     </div>

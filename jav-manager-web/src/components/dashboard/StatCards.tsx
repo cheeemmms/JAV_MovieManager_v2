@@ -75,14 +75,14 @@ export function StatCards({ stats }: StatCardsProps) {
   ]
 
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
       {cards.map((card) => (
         <div
           key={card.label}
           className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md"
         >
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <div className={`rounded-md p-1.5 ${card.bg}`}>
+            <div className={`rounded-full p-1.5 ${card.bg}`}>
               <card.icon className={`h-4 w-4 ${card.color}`} />
             </div>
             {card.label}

@@ -36,12 +36,13 @@ export function TopChart({ stats }: TopChartProps) {
 
   return (
     <div className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md">
-      <div className="mb-3 flex items-center gap-1 rounded-lg bg-muted p-1">
+      <h3 className="text-eyebrow mb-3">Rankings</h3>
+      <div className="mb-3 flex items-center gap-1 rounded-full bg-muted p-1">
         {(Object.keys(tabLabels) as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={`flex-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
               tab === t
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -63,8 +64,8 @@ export function TopChart({ stats }: TopChartProps) {
             <YAxis
               type="category"
               dataKey="name"
-              tick={{ fontSize: 12 }}
-              width={100}
+              tick={{ fontSize: 10 }}
+              width={120}
               className="text-muted-foreground"
             />
             <Tooltip
