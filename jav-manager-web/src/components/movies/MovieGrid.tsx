@@ -153,9 +153,9 @@ export function MovieGrid() {
   return (
     <div ref={containerRef} className="w-full max-w-[1920px] mx-auto px-4 py-4">
       {isLoading || containerWidth === 0 ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
           {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="aspect-[2/3] animate-pulse rounded-lg bg-muted" />
+            <div key={i} className="aspect-[2/3] animate-pulse rounded-[var(--radius)] bg-muted" />
           ))}
         </div>
       ) : isError ? (
@@ -193,7 +193,7 @@ export function MovieGrid() {
 
           return (
             <div
-              className="grid gap-4 pb-4"
+              className="grid gap-3 pb-4"
               style={{
                 gridTemplateColumns: `repeat(${itemsPerRow}, minmax(0, 1fr))`,
               }}

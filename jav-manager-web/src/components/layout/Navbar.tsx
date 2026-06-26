@@ -43,14 +43,14 @@ export function Navbar() {
   }
 
   return (
-    <nav className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex h-14 items-center px-4">
+    <nav className="sticky top-0 z-40 border-b bg-[var(--sidebar)] backdrop-blur-xl">
+      <div className="flex h-[44px] items-center px-4">
         <Link
           to="/"
           className="mr-6 font-bold text-lg shrink-0"
           onClick={() => useFilterStore.getState().resetFilters()}
         >
-          JAV Manager
+          JAV MANAGER
         </Link>
         <div className="hidden md:flex items-center gap-2">
           <Button variant="ghost" asChild>
@@ -69,7 +69,7 @@ export function Navbar() {
         <div className="md:hidden">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
+              <Button variant="ghost" size="icon" className="h-[44px] w-[44px]">
                 <AlignJustify className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -94,22 +94,22 @@ export function Navbar() {
           <Button
             variant="outline"
             size="sm"
-            className="h-8 md:w-[200px] justify-start gap-2 text-muted-foreground"
+            className="h-[44px] md:w-[200px] justify-start gap-2 text-muted-foreground"
             onClick={openSearch}
           >
             <Search className="h-4 w-4" />
             <span className="hidden md:inline">Search movies...</span>
-            <kbd className="hidden md:inline ml-auto rounded border bg-muted px-1.5 text-xs">/</kbd>
+            <kbd className="hidden md:inline ml-auto rounded-full border bg-muted px-1.5 text-xs">/</kbd>
           </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8" title="Shuffle" onClick={handleShuffle}>
+          <Button variant="ghost" size="icon" className="h-[44px] w-[44px]" title="Shuffle" onClick={handleShuffle}>
             <Shuffle className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8" title="Filters" onClick={openFilter}>
+          <Button variant="ghost" size="icon" className="h-[44px] w-[44px]" title="Filters" onClick={openFilter}>
             <SlidersHorizontal className="h-4 w-4" />
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
+              <Button variant="ghost" size="icon" className="h-[44px] w-[44px]">
                 <ThemeIcon className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>

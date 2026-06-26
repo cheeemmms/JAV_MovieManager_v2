@@ -89,7 +89,7 @@ export function MovieDetail() {
             <img
               src={fanartUrl}
               alt=""
-              className="w-full h-full object-cover opacity-30 blur-sm"
+              className="w-full h-full object-cover opacity-30 blur-[40px] saturate-[1.2]"
             />
             <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/80 to-background" />
           </div>
@@ -99,10 +99,10 @@ export function MovieDetail() {
           <div className="max-w-[1400px] mx-auto px-6 py-6">
             <button
               onClick={handleBack}
-              className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
+              className="inline-flex items-center gap-1.5 text-eyebrow mb-6 hover:text-foreground transition-colors"
             >
-              <ArrowLeft className="h-4 w-4" />
-              Back to Library
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back
             </button>
 
             <div className="flex flex-col md:flex-row gap-8">
@@ -114,7 +114,7 @@ export function MovieDetail() {
                 <BlurhashImage
                   src={posterUrl}
                   alt={movie.title}
-                  className="w-full aspect-[2/3] rounded-lg shadow-[0_10px_30px_rgba(0,0,0,0.5)]"
+                  className="w-full aspect-[2/3] rounded-[var(--radius)] shadow-lg"
                 />
                 <div className="mt-4 space-y-2">
                   <Button className="w-full" size="lg" onClick={handlePlay}>
@@ -131,7 +131,7 @@ export function MovieDetail() {
                       <Heart
                         className={`h-5 w-5 transition-colors ${
                           movie.favorite
-                            ? "fill-red-500 text-red-500"
+                            ? "fill-destructive text-destructive"
                             : "text-muted-foreground"
                         }`}
                       />
@@ -174,8 +174,8 @@ export function MovieDetail() {
                     </span>
                   )}
                   {movie.rating > 0 && (
-                    <span className="inline-flex items-center gap-1 text-yellow-500">
-                      <Star className="h-4 w-4 fill-yellow-500" />
+                    <span className="inline-flex items-center gap-1 text-[#ff9500]">
+                      <Star className="h-4 w-4 fill-[#ff9500]" />
                       {movie.rating.toFixed(1)}
                     </span>
                   )}
@@ -266,14 +266,14 @@ export function MovieDetail() {
 
                     {movie.actors.length > 0 && (
                       <div className="mb-4">
-                        <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+                        <h3 className="text-eyebrow mb-2">
                           Actors
                         </h3>
                         <div className="flex flex-wrap gap-1.5">
                           {movie.actors.map((actor) => (
                             <span
                               key={actor}
-                              className="inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-medium cursor-pointer hover:ring-2 hover:ring-primary transition-shadow"
+                              className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium cursor-pointer hover:ring-2 hover:ring-primary transition-shadow"
                               onClick={() => navigate(`/actor/${encodeURIComponent(actor)}`)}
                             >
                               {actor}
@@ -286,7 +286,7 @@ export function MovieDetail() {
                     <div className="flex flex-wrap gap-6">
                       {movie.genres.length > 0 && (
                         <div>
-                          <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1">
+                          <h3 className="text-eyebrow mb-2 flex items-center gap-1">
                             <Hash className="h-3.5 w-3.5" />
                             Genres
                           </h3>
@@ -294,7 +294,7 @@ export function MovieDetail() {
                             {movie.genres.map((genre) => (
                               <span
                                 key={genre}
-                                className="inline-flex items-center rounded-md bg-accent/50 px-2.5 py-0.5 text-xs font-medium text-foreground/80 cursor-pointer hover:bg-accent hover:text-foreground hover:-translate-y-0.5 transition-all"
+                                className="inline-flex items-center rounded-full bg-accent/50 px-2.5 py-0.5 text-xs font-medium text-foreground/80 cursor-pointer hover:bg-accent hover:text-foreground hover:-translate-y-0.5 transition-all"
                                 onClick={() => handleFilterClick("genres", genre)}
                               >
                                 {genre}
@@ -306,7 +306,7 @@ export function MovieDetail() {
 
                       {movie.tags.length > 0 && (
                         <div>
-                          <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1">
+                          <h3 className="text-eyebrow mb-2 flex items-center gap-1">
                             <Tag className="h-3.5 w-3.5" />
                             Tags
                           </h3>
@@ -314,7 +314,7 @@ export function MovieDetail() {
                             {movie.tags.map((tag) => (
                               <span
                                 key={tag}
-                                className="inline-flex items-center rounded-md bg-accent/50 px-2.5 py-0.5 text-xs font-medium text-foreground/80 cursor-pointer hover:bg-accent hover:text-foreground hover:-translate-y-0.5 transition-all"
+                                className="inline-flex items-center rounded-full bg-accent/50 px-2.5 py-0.5 text-xs font-medium text-foreground/80 cursor-pointer hover:bg-accent hover:text-foreground hover:-translate-y-0.5 transition-all"
                                 onClick={() => handleFilterClick("tags", tag)}
                               >
                                 {tag}
@@ -346,7 +346,7 @@ export function MovieDetail() {
                 <img
                   src={fanartUrl}
                   alt=""
-                  className="w-full rounded-lg shadow-[0_10px_30px_rgba(0,0,0,0.5)]"
+                  className="w-full rounded-[var(--radius)] shadow-lg"
                 />
               </motion.div>
             )}
@@ -359,7 +359,7 @@ export function MovieDetail() {
                 transition={{ duration: 0.5, delay: 0.15 }}
                 className="mt-8 max-w-2xl mx-auto"
               >
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground text-center">
+                <h3 className="text-eyebrow text-center">
                   Synopsis
                 </h3>
                 <p className="mt-3 text-sm leading-relaxed text-foreground/80 text-center">

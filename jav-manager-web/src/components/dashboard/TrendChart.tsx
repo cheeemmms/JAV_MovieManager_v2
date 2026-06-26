@@ -8,7 +8,7 @@ interface TrendChartProps {
 export function TrendChart({ stats }: TrendChartProps) {
   if (stats.trend.length === 0) {
     return (
-      <div className="rounded-xl border bg-card p-4 text-card-foreground shadow-sm">
+      <div className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md">
         <h3 className="mb-3 text-sm font-semibold">Daily Plays (30d)</h3>
         <div className="flex h-[240px] items-center justify-center text-sm text-muted-foreground">
           No play data yet
@@ -18,7 +18,7 @@ export function TrendChart({ stats }: TrendChartProps) {
   }
 
   return (
-    <div className="rounded-xl border bg-card p-4 text-card-foreground shadow-sm">
+    <div className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md">
       <h3 className="mb-3 text-sm font-semibold">Daily Plays (30d)</h3>
       <ResponsiveContainer width="100%" height={240}>
         <LineChart data={stats.trend} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
@@ -37,19 +37,19 @@ export function TrendChart({ stats }: TrendChartProps) {
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: "hsl(var(--card))",
-              border: "1px solid hsl(var(--border))",
-              borderRadius: "8px",
+              backgroundColor: "var(--card)",
+              border: "1px solid var(--border)",
+              borderRadius: "999px",
               fontSize: "12px",
             }}
           />
           <Line
             type="monotone"
             dataKey="count"
-            stroke="#60a5fa"
+            stroke="var(--chart-2)"
             strokeWidth={2}
             dot={false}
-            activeDot={{ r: 4, fill: "#60a5fa" }}
+            activeDot={{ r: 4, fill: "var(--chart-2)" }}
           />
         </LineChart>
       </ResponsiveContainer>

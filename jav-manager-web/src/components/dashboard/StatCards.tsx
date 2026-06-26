@@ -46,28 +46,28 @@ export function StatCards({ stats }: StatCardsProps) {
       label: "Total Movies",
       value: stats.totalMovies,
       icon: Film,
-      color: "text-blue-400",
-      bg: "bg-blue-500/10",
+      color: "text-[var(--brand-500)]",
+      bg: "bg-[var(--brand-50)]",
     },
     {
       label: "Total Plays",
       value: stats.totalPlays,
       icon: Play,
-      color: "text-green-400",
-      bg: "bg-green-500/10",
+      color: "text-[var(--state-success)]",
+      bg: "bg-[var(--state-success)]/10",
     },
     {
       label: "Actors",
       value: stats.totalActors,
       icon: Users,
-      color: "text-purple-400",
-      bg: "bg-purple-500/10",
+      color: "text-[var(--chart-4)]",
+      bg: "bg-[var(--chart-4)]/10",
     },
     {
       label: "Avg Rating",
       icon: Star,
-      color: "text-yellow-400",
-      bg: "bg-yellow-500/10",
+      color: "text-[#ff9500]",
+      bg: "bg-[#ff9500]/10",
       render: () => (
         <span>{stats.averageRating > 0 ? stats.averageRating.toFixed(1) : "-"}</span>
       ),
@@ -79,7 +79,7 @@ export function StatCards({ stats }: StatCardsProps) {
       {cards.map((card) => (
         <div
           key={card.label}
-          className="rounded-xl border bg-card p-4 text-card-foreground shadow-sm"
+          className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md"
         >
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <div className={`rounded-md p-1.5 ${card.bg}`}>

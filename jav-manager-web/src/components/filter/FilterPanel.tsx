@@ -71,7 +71,7 @@ function SectionHeader({
       <span className="flex items-center gap-2">
         {label}
         {badge && (
-          <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+          <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-primary">
             {badge}
           </span>
         )}
@@ -191,7 +191,7 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
                     key={opt.value}
                     type="button"
                     className={cn(
-                      "rounded-md border px-3 py-1 text-sm font-medium transition-colors",
+                      "rounded-full border px-3 py-1 text-sm font-medium transition-colors",
                       sortBy === opt.value
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-input hover:bg-accent hover:text-accent-foreground"
@@ -241,7 +241,7 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
                       type="button"
                       onClick={() => setDimTab(t.key)}
                       className={cn(
-                        "flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
+                        "flex-1 rounded-full px-2 py-1.5 text-xs font-medium transition-colors",
                         dimTab === t.key
                           ? "bg-background text-foreground shadow-sm"
                           : "text-muted-foreground hover:text-foreground"
@@ -264,7 +264,7 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
                       key={opt}
                       type="button"
                       className={cn(
-                        "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+                        "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
                         isSelected
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-input hover:bg-accent hover:text-accent-foreground"
@@ -278,7 +278,7 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
                 {activeOptions.length > MAX_VISIBLE_OPTIONS && !showAllDim && (
                   <button
                     type="button"
-                    className="rounded-md border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    className="rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
                     onClick={() => setShowAllDim(true)}
                   >
                     +{activeOptions.length - MAX_VISIBLE_OPTIONS} more
@@ -324,7 +324,7 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
                         key={cup}
                         type="button"
                         className={cn(
-                          "rounded-md border px-3 py-1 text-sm font-medium transition-colors",
+                          "rounded-full border px-3 py-1 text-sm font-medium transition-colors",
                           isSelected
                             ? "border-primary bg-primary text-primary-foreground"
                             : "border-input hover:bg-accent hover:text-accent-foreground"

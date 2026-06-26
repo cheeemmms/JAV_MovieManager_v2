@@ -276,7 +276,7 @@ export function VideoPlayer() {
         <p className="text-white/50 text-sm">The requested movie could not be loaded</p>
         <button
           onClick={handleBack}
-          className="mt-2 rounded-md bg-white/10 px-4 py-2 text-sm text-white hover:bg-white/20 transition-colors"
+          className="mt-2 rounded-full bg-white/10 px-4 py-2 text-sm text-white hover:bg-white/20 transition-colors"
         >
           Go Back
         </button>
@@ -325,12 +325,12 @@ export function VideoPlayer() {
               exit={{ opacity: 0 }}
               className="absolute inset-0 z-20 flex items-center justify-center bg-black/80"
             >
-              <div className="rounded-lg border bg-card p-6 max-w-sm text-card-foreground shadow-lg">
+              <div className="rounded-[var(--radius)] border bg-card p-6 max-w-sm text-card-foreground shadow-lg">
                 <p className="text-lg font-semibold">Resume from {Math.round(movie.progress)}%?</p>
                 <p className="mt-2 text-sm text-muted-foreground">You have saved progress for this movie</p>
                 <div className="mt-5 flex gap-3 justify-end">
-                  <button onClick={handleStartFromBeginning} className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">Start Over</button>
-                  <button onClick={handleResume} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">Resume</button>
+                  <button onClick={handleStartFromBeginning} className="rounded-full border px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">Start Over</button>
+                  <button onClick={handleResume} className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">Resume</button>
                 </div>
               </div>
             </motion.div>
@@ -390,7 +390,7 @@ export function VideoPlayer() {
             className="shrink-0 rounded-full p-2 hover:bg-white/10 transition-colors"
             aria-label={movie.favorite ? "Remove from favorites" : "Add to favorites"}
           >
-            <Heart className={`h-6 w-6 transition-colors ${movie.favorite ? "fill-red-500 text-red-500" : "text-white/70 hover:text-red-400"}`} />
+            <Heart className={`h-6 w-6 transition-colors ${movie.favorite ? "fill-destructive text-destructive" : "text-white/70 hover:text-red-400"}`} />
           </button>
         </div>
       </div>

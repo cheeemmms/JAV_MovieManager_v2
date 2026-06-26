@@ -160,7 +160,8 @@ export function SettingsViewer() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold">Settings</h1>
+        <span className="text-eyebrow">Configuration</span>
+        <h1 className="mt-1 text-2xl font-bold">Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Configure your movie library and scanning options
         </p>
@@ -235,7 +236,7 @@ export function SettingsViewer() {
                           render={({ field }) => (
                             <select
                               id="dateRange"
-                              className="flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="flex h-11 w-full rounded-full border border-input bg-background px-4 py-2 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               value={field.value}
                               onChange={(e) => field.onChange(Number(e.target.value))}
                             >
@@ -559,7 +560,7 @@ function RemoteAccessPanel() {
       {networkInfo?.portForwardingDetected && (
         <>
           <Separator />
-          <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 flex items-start gap-3">
+          <div className="rounded-[var(--radius)] border border-destructive/50 bg-destructive/10 p-4 flex items-start gap-3">
             <Globe className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-destructive">
@@ -597,7 +598,7 @@ function RemoteAccessPanel() {
             {sessions.map((s) => (
               <div
                 key={s.id}
-                className="flex items-center justify-between rounded-md border px-3 py-2"
+                className="flex items-center justify-between rounded-full border px-3 py-2"
               >
                 <div className="space-y-0.5 min-w-0">
                   <p className="text-sm font-medium truncate">{s.deviceType}</p>
@@ -635,7 +636,7 @@ function RemoteAccessPanel() {
 
       <Separator />
 
-      <div className="rounded-md border bg-muted/30 p-4">
+      <div className="rounded-[var(--radius)] border bg-muted/30 p-4">
         <p className="text-xs text-muted-foreground">
           <strong>Certificate Warning:</strong> The browser will show a security warning
           because the HTTPS certificate is self-signed. On your phone, tap

@@ -34,12 +34,12 @@ export function ActiveFiltersBar() {
       {items.map((item) => (
         <span
           key={`${item.key}-${item.label}`}
-          className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+          className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-primary"
         >
           {item.label}
           <button
             onClick={() => handleRemove(item.key, item.label)}
-            className="rounded-sm hover:bg-primary/20 transition-colors"
+            className="rounded-full hover:bg-secondary transition-colors"
           >
             <X className="h-3 w-3" />
           </button>

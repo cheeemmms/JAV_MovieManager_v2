@@ -37,7 +37,7 @@ function ActorListCard({
 
   return (
     <div
-      className="flex items-center gap-4 rounded-lg border bg-card p-4 text-card-foreground shadow-sm hover:shadow-md transition-shadow cursor-pointer active:scale-[0.98]"
+      className="flex items-center gap-4 rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md hover:shadow-lg transition-all duration-180 hover:-translate-y-0.5 cursor-pointer active:scale-[0.98]"
       onClick={onClick}
     >
       <img
@@ -62,7 +62,7 @@ function ActorListCard({
         </div>
         {overall && (
           <div className="mt-1 flex items-center gap-1 text-sm">
-            <span className="text-yellow-500 font-medium">{overall}</span>
+            <span className="text-[var(--brand-500)] font-medium">{overall}</span>
           </div>
         )}
       </div>
@@ -136,7 +136,7 @@ export function ActorGrid() {
               return (
                 <div
                   key={actor.name}
-                  className="rounded-lg border bg-card p-4 text-card-foreground shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+                  className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md hover:shadow-lg transition-all duration-180 hover:-translate-y-0.5 cursor-pointer"
                   onClick={() => handleActorClick(actor.name)}
                 >
                   <div className="flex items-center gap-3">
@@ -169,7 +169,7 @@ export function ActorGrid() {
                       </div>
                       {actor.overall && (
                         <div className="mt-2 flex items-center gap-1 text-sm">
-                          <span className="text-yellow-500 font-medium">
+                          <span className="text-[var(--brand-500)] font-medium">
                             {actor.overall}
                           </span>
                         </div>

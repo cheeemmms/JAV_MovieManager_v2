@@ -26,16 +26,16 @@ export function TopChart({ stats }: TopChartProps) {
   }
 
   const barColor: Record<Tab, string> = {
-    movies: "#f472b6",
-    actors: "#60a5fa",
-    genres: "#34d399",
-    studios: "#a78bfa",
+    movies: "var(--chart-5)",
+    actors: "var(--chart-2)",
+    genres: "var(--chart-1)",
+    studios: "var(--chart-4)",
   }
 
   const data = dataMap[tab]
 
   return (
-    <div className="rounded-xl border bg-card p-4 text-card-foreground shadow-sm">
+    <div className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md">
       <div className="mb-3 flex items-center gap-1 rounded-lg bg-muted p-1">
         {(Object.keys(tabLabels) as Tab[]).map((t) => (
           <button
@@ -69,13 +69,13 @@ export function TopChart({ stats }: TopChartProps) {
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: "hsl(var(--card))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "8px",
+                backgroundColor: "var(--card)",
+                border: "1px solid var(--border)",
+                borderRadius: "999px",
                 fontSize: "12px",
               }}
             />
-            <Bar dataKey="count" fill={barColor[tab]} radius={[0, 4, 4, 0]} />
+            <Bar dataKey="count" fill={barColor[tab]} radius={[0, 8, 8, 0]} />
           </BarChart>
         </ResponsiveContainer>
       )}

@@ -79,7 +79,7 @@ export function Heatmap({ stats }: HeatmapProps) {
 
   if (cells.length === 0) {
     return (
-      <div className="rounded-xl border bg-card p-4 text-card-foreground shadow-sm">
+      <div className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md">
         <div className="flex h-[160px] items-center justify-center text-sm text-muted-foreground">
           No play data yet
         </div>
@@ -90,7 +90,7 @@ export function Heatmap({ stats }: HeatmapProps) {
   const totalWeeks = Math.ceil(cells.length / 7)
 
   return (
-    <div className="rounded-xl border bg-card p-4 text-card-foreground shadow-sm">
+    <div className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md">
       <div className="flex">
         <div
           className="grid"

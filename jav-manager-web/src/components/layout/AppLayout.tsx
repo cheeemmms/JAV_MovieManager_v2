@@ -52,12 +52,12 @@ export function AppLayout() {
       {filterOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center pointer-events-auto">
           <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-200"
+            className="absolute inset-0 bg-black/40 backdrop-blur-xl transition-opacity duration-200"
             style={{ opacity: 1 }}
             onClick={handleFilterClose}
           />
           <div className={cn(
-            "relative w-full md:max-w-md max-h-[85vh] flex flex-col rounded-t-2xl bg-background shadow-2xl overflow-hidden",
+            "relative w-full md:max-w-md max-h-[85vh] flex flex-col rounded-t-[calc(var(--radius)*1.5)] bg-background shadow-2xl overflow-hidden",
             "translate-y-0 transition-transform duration-300 ease-out"
           )}>
             <FilterPanel onClose={handleFilterClose} />

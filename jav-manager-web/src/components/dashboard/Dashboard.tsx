@@ -10,7 +10,7 @@ export function Dashboard() {
   if (isLoading) {
     return (
       <div className="max-w-[1400px] mx-auto px-6 py-8">
-        <h1 className="mb-6 text-2xl font-bold">Dashboard</h1>
+        <div className="mb-6"><span className="text-eyebrow">Overview</span><h1 className="mt-1 text-2xl font-bold">Dashboard</h1></div>
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -30,7 +30,7 @@ export function Dashboard() {
   if (isError || !stats) {
     return (
       <div className="max-w-[1400px] mx-auto px-6 py-8">
-        <h1 className="mb-6 text-2xl font-bold">Dashboard</h1>
+        <div className="mb-6"><span className="text-eyebrow">Overview</span><h1 className="mt-1 text-2xl font-bold">Dashboard</h1></div>
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <p className="text-lg font-medium text-destructive">Failed to load statistics</p>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -43,7 +43,7 @@ export function Dashboard() {
 
   return (
     <div className="max-w-[1400px] mx-auto px-6 py-8">
-      <h1 className="mb-6 text-2xl font-bold">Dashboard</h1>
+      <div className="mb-6"><span className="text-eyebrow">Overview</span><h1 className="mt-1 text-2xl font-bold">Dashboard</h1></div>
       <div className="space-y-6">
         <StatCards stats={stats} />
         <div className="grid gap-6 lg:grid-cols-2">

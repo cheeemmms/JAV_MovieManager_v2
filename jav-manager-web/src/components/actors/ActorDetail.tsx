@@ -114,9 +114,9 @@ export function ActorDetail() {
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
         <button
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
+          className="inline-flex items-center gap-1.5 text-eyebrow hover:text-foreground mb-4 transition-colors"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-3.5 w-3.5" />
           Back
         </button>
 
@@ -125,10 +125,10 @@ export function ActorDetail() {
             <img
               src={getMediaUrl(`/image/actor/${encodeURIComponent(actor.name)}`)}
               alt={actor.name}
-              className="w-28 h-40 md:w-32 md:h-44 rounded-lg object-cover bg-muted shadow-md"
+              className="w-28 h-40 md:w-32 md:h-44 rounded-[var(--radius)] object-cover bg-muted shadow-md"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = ""
-                ;(e.target as HTMLImageElement).className = "w-28 h-40 md:w-32 md:h-44 rounded-lg bg-muted shadow-md flex items-center justify-center text-muted-foreground text-sm"
+                ;(e.target as HTMLImageElement).className = "w-28 h-40 md:w-32 md:h-44 rounded-[var(--radius)] bg-muted shadow-md flex items-center justify-center text-muted-foreground text-sm"
               }}
             />
           </div>
@@ -174,14 +174,14 @@ export function ActorDetail() {
                   return (
                     <div key={sk.key} className="text-center">
                       <div className="text-xs text-muted-foreground">{sk.label}</div>
-                      <div className="text-lg font-bold text-yellow-500">{val}</div>
+                      <div className="text-lg font-bold text-[var(--brand-500)]">{val}</div>
                     </div>
                   )
                 })}
                 {avgScore != null && (
                   <div className="text-center">
                     <div className="text-xs text-muted-foreground">Avg</div>
-                    <div className="text-lg font-bold text-yellow-500">{avgScore.toFixed(1)}</div>
+                    <div className="text-lg font-bold text-[var(--brand-500)]">{avgScore.toFixed(1)}</div>
                   </div>
                 )}
               </div>
@@ -212,13 +212,13 @@ export function ActorDetail() {
               )}
               {stats && stats.averageRating > 0 && (
                 <span className="inline-flex items-center gap-1">
-                  <Star className="h-3.5 w-3.5 text-yellow-500" />
+                  <Star className="h-3.5 w-3.5 text-[var(--brand-500)]" />
                   {stats.averageRating}
                 </span>
               )}
               {stats && stats.favoriteMovieCount > 0 && (
                 <span className="inline-flex items-center gap-1">
-                  <Heart className="h-3.5 w-3.5 text-red-500" />
+                  <Heart className="h-3.5 w-3.5 text-destructive" />
                   {stats.favoriteMovieCount} favs
                 </span>
               )}
@@ -265,7 +265,7 @@ export function ActorDetail() {
           </div>
 
           {moviesLoading && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="aspect-[2/3] animate-pulse rounded-lg bg-muted" />
               ))}
