@@ -326,25 +326,28 @@ export function MovieDetail() {
       </section>
 
       {(fanartUrl || movie.plot) && (
-        <section className="snap-start relative min-h-screen flex flex-col justify-end overflow-hidden">
+        <section className="snap-start min-h-screen flex flex-col items-center justify-center bg-background px-6">
           {fanartUrl && (
-            <img
+            <motion.img
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-50px" }}
+              transition={{ duration: 0.5 }}
               src={fanartUrl}
               alt=""
-              className="absolute inset-0 w-full h-full object-cover"
+              className="max-w-4xl w-full rounded-[var(--radius)] shadow-2xl"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/20" />
 
           {movie.plot && (
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.5 }}
-              className="relative z-10 max-w-[1400px] mx-auto w-full px-6 pb-12"
+              transition={{ duration: 0.5, delay: 0.15 }}
+              className="mt-8 max-w-2xl w-full"
             >
-              <div className="max-w-2xl rounded-[var(--radius)] bg-card/70 backdrop-blur-2xl backdrop-saturate-[1.5] border border-border/50 p-8 shadow-lg">
+              <div className="rounded-[var(--radius)] bg-card/70 backdrop-blur-2xl backdrop-saturate-[1.5] border border-border/50 p-8 shadow-lg">
                 <h3 className="text-eyebrow mb-3">
                   Synopsis
                 </h3>
