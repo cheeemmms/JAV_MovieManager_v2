@@ -109,44 +109,13 @@ export function MovieDetail() {
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                className="shrink-0 w-48 mx-auto md:mx-0"
+                className="shrink-0 w-56 md:w-64 mx-auto md:mx-0"
               >
                 <BlurhashImage
                   src={posterUrl}
                   alt={movie.title}
-                  className="w-full aspect-[2/3] rounded-[var(--radius)] shadow-lg"
+                  className="w-full aspect-[2/3] rounded-[var(--radius)] shadow-md hover:shadow-xl transition-shadow duration-300"
                 />
-                <div className="mt-4 space-y-2">
-                  <Button className="w-full" size="lg" onClick={handlePlay}>
-                    <Play className="mr-2 h-5 w-5 fill-current" />
-                    Play
-                  </Button>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={handleToggleFavorite}
-                      disabled={toggleFavorite.isPending}
-                    >
-                      <Heart
-                        className={`h-5 w-5 transition-colors ${
-                          movie.favorite
-                            ? "fill-destructive text-destructive"
-                            : "text-muted-foreground"
-                        }`}
-                      />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={handleOpenFolder}
-                      disabled={openFolder.isPending}
-                      title="Open in File Explorer"
-                    >
-                      <FolderOpen className="h-5 w-5" />
-                    </Button>
-                  </div>
-                </div>
               </motion.div>
 
               <motion.div
@@ -155,34 +124,68 @@ export function MovieDetail() {
                 transition={{ delay: 0.1 }}
                 className="flex-1 min-w-0"
               >
-                <p className="text-sm text-muted-foreground font-mono tracking-wide">
+                <p className="text-xs font-mono tracking-[0.15em] text-[var(--brand-500)] font-semibold uppercase">
                   {movie.imdbId}
                 </p>
-                <h1 className="mt-1 text-3xl font-bold tracking-tight">{movie.title}</h1>
+                <h1 className="mt-2 text-3xl font-bold tracking-tight leading-tight">{movie.title}</h1>
 
-                <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                <div className="mt-5 flex items-center gap-2">
+                  <Button className="rounded-full" size="lg" onClick={handlePlay}>
+                    <Play className="mr-2 h-4 w-4 fill-current" />
+                    Play
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="rounded-full"
+                    onClick={handleToggleFavorite}
+                    disabled={toggleFavorite.isPending}
+                  >
+                    <Heart
+                      className={`h-5 w-5 transition-colors ${
+                        movie.favorite
+                          ? "fill-destructive text-destructive"
+                          : "text-muted-foreground"
+                      }`}
+                    />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="rounded-full"
+                    onClick={handleOpenFolder}
+                    disabled={openFolder.isPending}
+                    title="Open in File Explorer"
+                  >
+                    <FolderOpen className="h-5 w-5" />
+                  </Button>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
                   {movie.year > 0 && (
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-4 w-4" />
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="h-3.5 w-3.5" />
                       {movie.year}
                     </span>
                   )}
                   {movie.runtime > 0 && (
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-4 w-4" />
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5" />
                       {Math.floor(movie.runtime / 60)}h {movie.runtime % 60}m
                     </span>
                   )}
                   {movie.rating > 0 && (
-                    <span className="inline-flex items-center gap-1 text-[#ff9500]">
-                      <Star className="h-4 w-4 fill-[#ff9500]" />
+                    <span className="inline-flex items-center gap-1.5 text-[#ff9500]">
+                      <Star className="h-3.5 w-3.5 fill-[#ff9500]" />
                       {movie.rating.toFixed(1)}
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1">
-                    <Film className="h-4 w-4" />
-                    {movie.playedCount} plays
-                  </span>
+                  {movie.playedCount > 0 && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Film className="h-3.5 w-3.5" />
+                      {movie.playedCount} plays
+                    </span>
+                  )}
                 </div>
 
                 {movie.progress > 0 && movie.progress < 100 && (
@@ -191,7 +194,7 @@ export function MovieDetail() {
                       <span>Progress</span>
                       <span>{Math.round(movie.progress)}%</span>
                     </div>
-                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                    <div className="h-1 rounded-full bg-muted overflow-hidden">
                       <div
                         className="h-full rounded-full bg-primary transition-all"
                         style={{ width: `${movie.progress}%` }}
@@ -200,62 +203,52 @@ export function MovieDetail() {
                   </div>
                 )}
 
-                <Separator className="my-6" />
+                <Separator className="my-5" />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
                   {movie.director && (
-                    <div className="flex items-start gap-2">
-                      <User className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
-                      <div>
-                        <span className="text-muted-foreground">Director</span>
-                        <p
-                          className="font-medium cursor-pointer hover:text-primary transition-colors"
-                          onClick={() => handleFilterClick("directors", movie.director!)}
-                        >
-                          {movie.director}
-                        </p>
-                      </div>
+                    <div className="flex items-center gap-2">
+                      <User className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="text-muted-foreground">Director</span>
+                      <span
+                        className="font-medium cursor-pointer hover:text-primary transition-colors"
+                        onClick={() => handleFilterClick("directors", movie.director!)}
+                      >
+                        {movie.director}
+                      </span>
                     </div>
                   )}
                   {movie.studio && (
-                    <div className="flex items-start gap-2">
-                      <Building2 className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
-                      <div>
-                        <span className="text-muted-foreground">Studio</span>
-                        <p
-                          className="font-medium cursor-pointer hover:text-primary transition-colors"
-                          onClick={() => handleFilterClick("studios", movie.studio!)}
-                        >
-                          {movie.studio}
-                        </p>
-                      </div>
+                    <div className="flex items-center gap-2">
+                      <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="text-muted-foreground">Studio</span>
+                      <span
+                        className="font-medium cursor-pointer hover:text-primary transition-colors"
+                        onClick={() => handleFilterClick("studios", movie.studio!)}
+                      >
+                        {movie.studio}
+                      </span>
                     </div>
                   )}
                   {movie.dateAdded && (
-                    <div className="flex items-start gap-2">
-                      <Calendar className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
-                      <div>
-                        <span className="text-muted-foreground">Date Added</span>
-                        <p className="font-medium">{movie.dateAdded}</p>
-                      </div>
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="text-muted-foreground">Added</span>
+                      <span className="font-medium">{movie.dateAdded}</span>
                     </div>
                   )}
                   {movie.releaseDate && (
-                    <div className="flex items-start gap-2">
-                      <Calendar className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
-                      <div>
-                        <span className="text-muted-foreground">Release Date</span>
-                        <p className="font-medium">{movie.releaseDate}</p>
-                      </div>
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="text-muted-foreground">Released</span>
+                      <span className="font-medium">{movie.releaseDate}</span>
                     </div>
                   )}
                   {movie.lastPlayedAt && (
-                    <div className="flex items-start gap-2">
-                      <Clock className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
-                      <div>
-                        <span className="text-muted-foreground">Last Played</span>
-                        <p className="font-medium">{new Date(movie.lastPlayedAt).toLocaleString()}</p>
-                      </div>
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="text-muted-foreground">Last Played</span>
+                      <span className="font-medium">{new Date(movie.lastPlayedAt).toLocaleString()}</span>
                     </div>
                   )}
                 </div>
@@ -283,7 +276,7 @@ export function MovieDetail() {
                       </div>
                     )}
 
-                    <div className="flex flex-wrap gap-6">
+                    <div className="flex flex-wrap gap-8">
                       {movie.genres.length > 0 && (
                         <div>
                           <h3 className="text-eyebrow mb-2 flex items-center gap-1">
@@ -333,41 +326,34 @@ export function MovieDetail() {
       </section>
 
       {(fanartUrl || movie.plot) && (
-        <section className="min-h-screen snap-start flex items-center justify-center bg-background">
-          <div className="max-w-[1400px] mx-auto px-6 py-12 w-full">
-            {fanartUrl && (
-              <motion.div
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ duration: 0.5 }}
-                className="max-w-xl mx-auto"
-              >
-                <img
-                  src={fanartUrl}
-                  alt=""
-                  className="w-full rounded-[var(--radius)] shadow-lg"
-                />
-              </motion.div>
-            )}
+        <section className="snap-start relative min-h-screen flex flex-col justify-end overflow-hidden">
+          {fanartUrl && (
+            <img
+              src={fanartUrl}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/20" />
 
-            {movie.plot && (
-              <motion.div
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ duration: 0.5, delay: 0.15 }}
-                className="mt-8 max-w-2xl mx-auto"
-              >
-                <h3 className="text-eyebrow text-center">
+          {movie.plot && (
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-50px" }}
+              transition={{ duration: 0.5 }}
+              className="relative z-10 max-w-[1400px] mx-auto w-full px-6 pb-12"
+            >
+              <div className="max-w-2xl rounded-[var(--radius)] bg-card/70 backdrop-blur-2xl backdrop-saturate-[1.5] border border-border/50 p-8 shadow-lg">
+                <h3 className="text-eyebrow mb-3">
                   Synopsis
                 </h3>
-                <p className="mt-3 text-sm leading-relaxed text-foreground/80 text-center">
+                <p className="text-sm leading-relaxed text-foreground/85">
                   {movie.plot}
                 </p>
-              </motion.div>
-            )}
-          </div>
+              </div>
+            </motion.div>
+          )}
         </section>
       )}
     </motion.div>
