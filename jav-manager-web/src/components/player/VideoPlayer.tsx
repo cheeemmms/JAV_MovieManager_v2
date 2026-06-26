@@ -345,8 +345,8 @@ export function VideoPlayer() {
               exit={{ opacity: 0, y: 20 }}
               className="absolute bottom-4 left-4 right-4 z-30"
             >
-              <div className="flex items-center gap-2 rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-2 text-sm text-yellow-200 backdrop-blur">
-                <AlertTriangle className="h-4 w-4 text-yellow-400 shrink-0" />
+              <div className="flex items-center gap-2 rounded-full border border-[#ff9500]/30 bg-[#ff9500]/10 px-4 py-2 text-sm text-[#ff9500]/80 backdrop-blur">
+                <AlertTriangle className="h-4 w-4 text-[#ff9500] shrink-0" />
                 <span>H.265/HEVC encoding detected. Mobile browsers may not support this format. Use desktop or a media player app.</span>
               </div>
             </motion.div>
