@@ -11,9 +11,21 @@ type Tab = "movies" | "actors" | "genres" | "studios"
 export function TopChart({ stats }: TopChartProps) {
   const [tab, setTab] = useState<Tab>("actors")
 
+  const maxLabelLength = 20
+
   const dataMap: Record<Tab, { name: string; count: number }[]> = {
-    movies: stats.topMovies,
-    actors: stats.topActors,
+    movies: stats.topMovies.map(item => ({
+      ...item,
+      name: item.name.length > maxLabelLength
+        ? item.name.slice(0, maxLabelLength - 1) + "…"
+        : item.name,
+    })),
+    actors: stats.topActors.map(item => ({
+      ...item,
+      name: item.name.length > maxLabelLength
+        ? item.name.slice(0, maxLabelLength - 1) + "…"
+        : item.name,
+    })),
     genres: stats.topGenres,
     studios: stats.topStudios,
   }
@@ -58,14 +70,14 @@ export function TopChart({ stats }: TopChartProps) {
         </div>
       ) : (
         <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={data} layout="vertical" margin={{ left: 10, right: 20, top: 5, bottom: 5 }}>
+          <BarChart data={data} layout="vertical" margin={{ left: 15, right: 20, top: 5, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" className="stroke-border" horizontal={false} />
             <XAxis type="number" tick={{ fontSize: 12 }} className="text-muted-foreground" />
             <YAxis
               type="category"
               dataKey="name"
-              tick={{ fontSize: 10 }}
-              width={120}
+              tick={{ fontSize: 11 }}
+              width={130}
               className="text-muted-foreground"
             />
             <Tooltip
