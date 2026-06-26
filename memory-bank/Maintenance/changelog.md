@@ -69,6 +69,18 @@
 - **FFmpeg 进度解析失败（进度保持0%）**: `out_time=HH:MM:SS.123456` 小数点后是微秒（6位），误当毫秒导致溢出 → 改用 `out_time_ms`（纯微秒整数）解析；但实际运行时 -progress stdout 可能被 `-hwaccel` 阻塞，仍需进一步调试
 - **Android Chrome Mixed Content 阻塞缩略图**: `getMediaUrl()` 为 Android 降级所有请求到 HTTP:5001 → `fetch()` 从 HTTPS 页面请求 HTTP 被浏览器拦截 → `ArtPlayerWrapper` 改用 `API_BASE`（HTTPS）直连 `/preview-info` 和 `/preview.jpg`，仅视频流保留 HTTP 通道
 
+### Git 分支事故（2026-06-23 ~ 2026-06-26）
+
+- **起因**: 前端优化工作在 orphan 分支 `feature/apple-tv-style` 上开发，该分支无共同祖先与 `main` 隔离
+- **事故链**: `git checkout -f main` 强制丢弃所有未追踪改动 → `.git` 目录丢失 → `git init` 重建，reflog/dangling objects 全部归零 → 旧 `origin/master` 覆盖工作区，所有前端优化工作消失
+- **救援**: GitHub 上 `feature/apple-tv-style` 保留了全部 5 个 commit（6/23~6/24），通过 `git reset --hard 8ddd7cc` + `git push --force origin main:master` + `git push --delete feature/apple-tv-style` 恢复
+- **教训**:
+  1. 禁止在 orphan 分支做 feature 开发 — 仅适用于新建独立项目
+  2. 频繁 commit + push 到远程分支 — 即使代码未完成，push 就是保险
+  3. 禁用 `git checkout -f` — 用 `git stash` + `git checkout` 代替
+  4. 切换分支前先 push — 永远有远程备份
+  5. 不要在有未提交改动时切换分支 — 先 commit 或 stash
+
 ---
 
 ## 四、变更记录
@@ -77,3 +89,4 @@
 |---|---|
 | 2026-05-25 | 从原 progress.md + debug-records.md + plans.md 精简合并创建 |
 | 2026-05-25 | 阶段 J 完成：GPU加速(cuda/d3d11va链) + Settings渲染开关 + sonner进度toast + 移动端缩略图MixedContent修复 |
+| 2026-06-26 | Git 分支事故复盘：orphan 分支操作失误导致代码全部丢失，通过 GitHub 远程分支恢复 |
