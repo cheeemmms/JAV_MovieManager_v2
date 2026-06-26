@@ -1,5 +1,4 @@
 import { useNavigate } from "react-router-dom"
-import { useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
 import { Heart, Star } from "lucide-react"
 import Tilt from "react-parallax-tilt"
