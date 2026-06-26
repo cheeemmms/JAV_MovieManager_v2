@@ -12,8 +12,6 @@ interface MovieCardProps {
   index?: number
 }
 
-const SCALE_FACTOR = 1.05
-
 export function MovieCard({ movie, index = 0 }: MovieCardProps) {
   const navigate = useNavigate()
   const isDesktop = useMediaQuery("(min-width: 768px)")
@@ -40,14 +38,13 @@ export function MovieCard({ movie, index = 0 }: MovieCardProps) {
         glareColor="rgba(255,255,255,0.15)"
         glareMaxOpacity={0.15}
         glarePosition="all"
-        scale={SCALE_FACTOR}
         perspective={1000}
         tiltMaxAngleX={10}
         tiltMaxAngleY={10}
         transitionSpeed={400}
         gyroscope={true}
       >
-        <div className="relative aspect-[2/3] overflow-hidden rounded-[var(--radius)] bg-muted">
+        <div className="relative aspect-[2/3] overflow-hidden rounded-[var(--radius)] bg-muted transition-transform duration-300 ease-out group-hover:scale-[1.03]">
           <BlurhashImage
             src={posterUrl}
             alt={movie.title}
