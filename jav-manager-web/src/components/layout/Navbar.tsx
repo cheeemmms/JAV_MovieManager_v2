@@ -43,7 +43,7 @@ export function Navbar() {
   }
 
   return (
-    <nav className="sticky top-0 z-40 border-b bg-[var(--sidebar)] backdrop-blur-xl">
+    <nav className="sticky top-0 z-40 border-b bg-[var(--sidebar)]/70 backdrop-blur-2xl backdrop-saturate-[1.8]">
       <div className="flex h-[44px] items-center px-4">
         <Link
           to="/"
