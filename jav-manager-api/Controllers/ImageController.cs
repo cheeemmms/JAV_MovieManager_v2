@@ -1,4 +1,5 @@
 using jav_manager_api.Data;
+using jav_manager_api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,20 +10,39 @@ namespace jav_manager_api.Controllers;
 public class ImageController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly PreviewThumbnailService _previewService;
 
-    public ImageController(AppDbContext context)
+    public ImageController(AppDbContext context, PreviewThumbnailService previewService)
     {
         _context = context;
+        _previewService = previewService;
     }
 
     [HttpGet("poster/{imdbId}")]
     public async Task<IActionResult> GetPoster(string imdbId)
     {
         var movie = await _context.Movies.FirstOrDefaultAsync(m => m.ImdbId == imdbId);
-        if (movie == null || string.IsNullOrEmpty(movie.PosterFileLocation))
+        if (movie == null)
             return NoContent();
 
-        return ServeImage(movie.PosterFileLocation);
+        if (!string.IsNullOrEmpty(movie.PosterFileLocation) && System.IO.File.Exists(movie.PosterFileLocation))
+            return ServeImage(movie.PosterFileLocation);
+
+        // 无封面的无 NFO 影片（如 FC2）：懒加载首帧作为封面
+        if (!movie.HasNfo && !string.IsNullOrEmpty(movie.MovieLocation))
+        {
+            var firstFile = movie.MovieLocation
+                .Split('|', StringSplitOptions.RemoveEmptyEntries)
+                .FirstOrDefault();
+            if (!string.IsNullOrEmpty(firstFile))
+            {
+                var framePath = await _previewService.GetOrCreateFirstFrameAsync(firstFile, imdbId);
+                if (!string.IsNullOrEmpty(framePath))
+                    return ServeImage(framePath);
+            }
+        }
+
+        return NoContent();
     }
 
     [HttpGet("fanart/{imdbId}")]

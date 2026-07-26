@@ -132,6 +132,7 @@ using (var scope = app.Services.CreateScope())
     }
     db.Database.EnsureCreated();
     EnsureSchemaColumns(db);
+    BackfillHasNfo(db);
 }
 
 static void EnsureSchemaColumns(AppDbContext context)
@@ -160,6 +161,40 @@ static void EnsureSchemaColumns(AppDbContext context)
             alt.CommandText = "ALTER TABLE \"Movies\" ADD COLUMN \"HasNfo\" INTEGER NOT NULL DEFAULT 0";
             alt.ExecuteNonQuery();
         }
+    }
+    finally
+    {
+        if (wasClosed) conn.Close();
+    }
+}
+
+// 幂等回填：迁移新增 HasNfo 列时旧数据默认为 0，导致真正有 NFO 的影片被
+// "未知信息" 筛选误命中。凡带有任一元数据特征（简介/剧照/导演/工作室/年份/
+// 演员·类型·标签关联）的影片一律视为有 NFO。无 NFO 的孤儿影片（仅首帧封面、
+// 无上述任何字段）永远不会命中，故此语句可安全地在每次启动时重复执行。
+static void BackfillHasNfo(AppDbContext context)
+{
+    var conn = context.Database.GetDbConnection();
+    var wasClosed = conn.State == System.Data.ConnectionState.Closed;
+    if (wasClosed) conn.Open();
+    try
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = @"
+UPDATE ""Movies"" SET ""HasNfo"" = 1
+WHERE ""HasNfo"" = 0 AND (
+    (""Plot"" IS NOT NULL AND ""Plot"" != '') OR
+    (""FanArtLocation"" IS NOT NULL AND ""FanArtLocation"" != '') OR
+    (""Director"" IS NOT NULL AND ""Director"" != '') OR
+    (""Studio"" IS NOT NULL AND ""Studio"" != '') OR
+    ""Year"" > 0 OR
+    ""ImdbId"" IN (SELECT ""ImdbId"" FROM ""MovieActors"") OR
+    ""ImdbId"" IN (SELECT ""ImdbId"" FROM ""MovieGenres"") OR
+    ""ImdbId"" IN (SELECT ""ImdbId"" FROM ""MovieTags"")
+)";
+        var affected = cmd.ExecuteNonQuery();
+        if (affected > 0)
+            Log.Information("Backfilled HasNfo=true for {Count} existing movies with metadata", affected);
     }
     finally
     {

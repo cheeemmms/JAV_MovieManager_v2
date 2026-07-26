@@ -16,7 +16,8 @@ export function MovieDetail() {
   const toggleFavorite = useToggleFavorite()
   const openFolder = useOpenFolder()
 
-  const posterUrl = movie?.posterFileLocation
+  // 无 NFO 影片虽无 posterFileLocation，但后端会懒加载视频首帧作为封面，故仍需请求
+  const posterUrl = movie && (movie.posterFileLocation || !movie.hasNfo)
     ? getMediaUrl(`/image/poster/${movie.imdbId}`)
     : ""
 
@@ -262,7 +263,7 @@ export function MovieDetail() {
 
                 {!movie.hasNfo && (
                   <div className="mt-4 rounded-[var(--radius)] border border-border/60 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-                    尚未扫描到 NFO 元数据，无封面与简介。可在文件管理器中补充 .nfo / 封面后重新扫描以完善信息。
+                    尚未扫描到 NFO 元数据，封面为视频首帧截取。可在文件管理器中补充 .nfo / 封面后重新扫描以完善信息。
                   </div>
                 )}
 

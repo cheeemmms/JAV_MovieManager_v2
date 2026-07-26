@@ -16,7 +16,8 @@ export function MovieCard({ movie, index = 0 }: MovieCardProps) {
   const navigate = useNavigate()
   const isDesktop = useMediaQuery("(min-width: 768px)")
 
-  const posterUrl = movie.posterFileLocation
+  // 无 NFO 影片虽无 posterFileLocation，但后端会懒加载视频首帧作为封面，故仍需请求
+  const posterUrl = movie.posterFileLocation || !movie.hasNfo
     ? getMediaUrl(`/image/poster/${movie.imdbId}`)
     : ""
 

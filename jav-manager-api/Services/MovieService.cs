@@ -60,16 +60,20 @@ public class MovieService
                         .Include(m => m.MovieTags)
                         .FirstOrDefaultAsync(m => m.ImdbId == scannedMovie.ImdbId);
 
-                    if (existingMovie == null)
-                    {
-                        AddNewMovie(scannedMovie, dbActors, dbGenres, dbTags);
-                        count++;
-                    }
-                    else if (IsUpdated(scannedMovie, existingMovie) || forceUpdate)
-                    {
-                        UpdateExistingMovie(existingMovie, scannedMovie, dbActors, dbGenres, dbTags);
-                        count++;
-                    }
+        if (existingMovie == null)
+        {
+            AddNewMovie(scannedMovie, dbActors, dbGenres, dbTags);
+            count++;
+        }
+        else
+        {
+            existingMovie.HasNfo = scannedMovie.HasNfo;
+            if (IsUpdated(scannedMovie, existingMovie) || forceUpdate)
+            {
+                UpdateExistingMovie(existingMovie, scannedMovie, dbActors, dbGenres, dbTags);
+                count++;
+            }
+        }
 
                     await _context.SaveChangesAsync();
                 }

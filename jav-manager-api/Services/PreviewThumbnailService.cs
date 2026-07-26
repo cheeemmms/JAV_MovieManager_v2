@@ -10,6 +10,10 @@ public class PreviewThumbnailService
     private static readonly SemaphoreSlim _genSemaphore = new(1, 1);
     private static readonly ConcurrentDictionary<string, PreviewProgress> _progress = new();
 
+    // 首帧封面：限制并发（网格一次会请求大量封面，避免 FFmpeg 进程风暴），并按 imdbId 去重。
+    private static readonly SemaphoreSlim _frameSemaphore = new(3, 3);
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> _frameLocks = new();
+
     public class PreviewProgress
     {
         public string Status { get; set; } = "generating";
@@ -53,6 +57,99 @@ public class PreviewThumbnailService
             return false;
         }
         return false;
+    }
+
+    /// <summary>
+    /// 为无 NFO/封面的影片（如 FC2）懒加载首帧作为封面。
+    /// 已存在则直接返回；否则抽取一帧到 &lt;影片目录&gt;/.preview/&lt;imdbId&gt;-firstframe.jpg。
+    /// </summary>
+    public async Task<string?> GetOrCreateFirstFrameAsync(string movieFilePath, string imdbId)
+    {
+        var dir = GetPreviewDir(movieFilePath);
+        var framePath = Path.Combine(dir, $"{imdbId}-firstframe.jpg");
+        if (File.Exists(framePath)) return framePath;
+        if (string.IsNullOrEmpty(movieFilePath) || !File.Exists(movieFilePath)) return null;
+
+        var ffmpegPath = FindFfmpeg();
+        if (ffmpegPath == null)
+        {
+            Log.Debug("FFmpeg not found, skipping first-frame extraction for {ImdbId}", imdbId);
+            return null;
+        }
+
+        var perLock = _frameLocks.GetOrAdd(imdbId, _ => new SemaphoreSlim(1, 1));
+        await perLock.WaitAsync();
+        try
+        {
+            if (File.Exists(framePath)) return framePath;
+            if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+
+            var acquired = await _frameSemaphore.WaitAsync(TimeSpan.FromMinutes(2));
+            if (!acquired)
+            {
+                Log.Warning("First-frame extraction timed out waiting for a slot for {ImdbId}", imdbId);
+                return null;
+            }
+            try
+            {
+                // 跳过片头黑帧/logo：定位到时长 10% 处（上限 120s）。短片则取首帧。
+                var duration = GetVideoDuration(movieFilePath, ffmpegPath);
+                var seek = duration > 5 ? Math.Min(duration * 0.1, 120.0) : 0.0;
+                var ok = await ExtractSingleFrameAsync(ffmpegPath, movieFilePath, framePath, seek, imdbId);
+                return ok && File.Exists(framePath) ? framePath : null;
+            }
+            finally
+            {
+                _frameSemaphore.Release();
+            }
+        }
+        finally
+        {
+            perLock.Release();
+            _frameLocks.TryRemove(imdbId, out _);
+        }
+    }
+
+    private static async Task<bool> ExtractSingleFrameAsync(
+        string ffmpegPath, string inputPath, string outputPath, double seekSeconds, string imdbId)
+    {
+        var ss = seekSeconds > 0
+            ? $"-ss {seekSeconds.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} "
+            : "";
+        var args = $"{ss}-y -i \"{inputPath}\" -frames:v 1 -q:v 3 -vf scale=600:-2 -an \"{outputPath}\"";
+
+        try
+        {
+            var process = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    FileName = ffmpegPath,
+                    Arguments = args,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                }
+            };
+            process.Start();
+            var stderrTask = process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
+            var stderr = await stderrTask;
+
+            if (process.ExitCode != 0)
+            {
+                Log.Warning("First-frame ffmpeg failed for {ImdbId} (exit {Code}): {Error}",
+                    imdbId, process.ExitCode, stderr[..Math.Min(stderr.Length, 300)]);
+                return false;
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "First-frame extraction error for {ImdbId}", imdbId);
+            return false;
+        }
     }
 
     public string? GetSpritePath(string movieFilePath, string imdbId)
