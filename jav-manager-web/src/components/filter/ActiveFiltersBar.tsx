@@ -9,6 +9,7 @@ export function ActiveFiltersBar() {
     directors,
     studios,
     cups,
+    unknownOnly,
     setFilter,
   } = useFilterStore()
 
@@ -19,14 +20,19 @@ export function ActiveFiltersBar() {
     ...directors.map((d) => ({ key: "directors", label: d })),
     ...studios.map((s) => ({ key: "studios", label: s })),
     ...cups.map((c) => ({ key: "cups", label: `${c} Cup` })),
+    ...(unknownOnly ? [{ key: "unknownOnly", label: "未知信息" }] : []),
   ]
 
   if (items.length === 0) return null
 
   const handleRemove = (key: string, label: string) => {
     const store = useFilterStore.getState()
-    const current = store[key as keyof typeof store] as string[]
-    setFilter(key, current.filter((v: string) => v !== label))
+    const value = store[key as keyof typeof store]
+    if (Array.isArray(value)) {
+      setFilter(key, value.filter((v: string) => v !== label))
+    } else {
+      setFilter(key, false)
+    }
   }
 
   return (

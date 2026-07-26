@@ -22,6 +22,7 @@ public class Movie
     public double Progress { get; set; }
     public double Rating { get; set; }
     public int Favorite { get; set; }
+    public bool HasNfo { get; set; }
 
     public ICollection<MovieActor> MovieActors { get; set; } = new List<MovieActor>();
     public ICollection<MovieGenre> MovieGenres { get; set; } = new List<MovieGenre>();

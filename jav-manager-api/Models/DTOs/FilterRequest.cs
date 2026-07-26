@@ -19,6 +19,7 @@ public class FilterRequest
     public int? PlayedMin { get; set; }
     public int? PlayedMax { get; set; }
     public bool FavoriteOnly { get; set; }
+    public bool UnknownOnly { get; set; }
     public bool IsAndOperator { get; set; }
     public string SortBy { get; set; } = "DateAdded";
     public string SortOrder { get; set; } = "desc";

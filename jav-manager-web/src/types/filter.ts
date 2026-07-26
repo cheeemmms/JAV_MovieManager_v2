@@ -18,6 +18,7 @@ export interface FilterRequest {
   playedMin: number | null
   playedMax: number | null
   favoriteOnly: boolean
+  unknownOnly: boolean
   isAndOperator: boolean
   sortBy: string
   sortOrder: string

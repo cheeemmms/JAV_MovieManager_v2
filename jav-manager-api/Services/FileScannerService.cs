@@ -11,13 +11,14 @@ public class FileScannerService
     private static readonly List<string> MovieExtensions = new() { ".avi", ".mp4", ".wmv", ".mkv" };
     private static readonly Regex StrictImdbRegex = new(@"^[A-Z]{4}-\d{3,}$", RegexOptions.Compiled);
     private static readonly Regex ImdbIdRegex = new(@"[A-Z]{3,5}-\d{2,5}", RegexOptions.Compiled);
+    private static readonly Regex Fc2Regex = new(@"FC2-PPV-\d{4,}|FC2-\d{4,}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     public FileScannerService(XmlProcessor xmlProcessor)
     {
         _xmlProcessor = xmlProcessor;
     }
 
-    public ScanResult ScanFiles(string rootDirectory, int dateRange = -1)
+    public ScanResult ScanFiles(string rootDirectory, int dateRange = -1, bool includeNoMetadata = true)
     {
         var result = new ScanResult();
         try
@@ -39,6 +40,18 @@ public class FileScannerService
 
             result.Movies = ProcessNfos(nfosToProcess, movieFileIndex, result.AllImdbIds);
 
+            if (includeNoMetadata)
+            {
+                result.Movies.AddRange(ProcessOrphanVideos(movieFileIndex, result.AllImdbIds));
+            }
+
+            // 保护：所有仍存在于磁盘的视频番号都加入 AllImdbIds，避免被清理逻辑误删
+            foreach (var key in movieFileIndex.Keys)
+            {
+                if (!result.AllImdbIds.Contains(key))
+                    result.AllImdbIds.Add(key);
+            }
+
             if (dateRange != -1)
             {
                 foreach (var nfo in allNfos.Except(nfosToProcess))
@@ -57,7 +70,7 @@ public class FileScannerService
         return result;
     }
 
-    public ScanResult ScanFiles(string rootDirectory, DateTime startDate)
+    public ScanResult ScanFiles(string rootDirectory, DateTime startDate, bool includeNoMetadata = true)
     {
         var result = new ScanResult();
         try
@@ -78,6 +91,18 @@ public class FileScannerService
                 .ToList();
 
             result.Movies = ProcessNfos(nfosToProcess, movieFileIndex, result.AllImdbIds);
+
+            if (includeNoMetadata)
+            {
+                result.Movies.AddRange(ProcessOrphanVideos(movieFileIndex, result.AllImdbIds));
+            }
+
+            // 保护：所有仍存在于磁盘的视频番号都加入 AllImdbIds，避免被清理逻辑误删
+            foreach (var key in movieFileIndex.Keys)
+            {
+                if (!result.AllImdbIds.Contains(key))
+                    result.AllImdbIds.Add(key);
+            }
 
             foreach (var nfo in allNfos.Except(nfosToProcess))
             {
@@ -106,10 +131,9 @@ public class FileScannerService
             foreach (var file in files)
             {
                 var fileName = Path.GetFileNameWithoutExtension(file);
-                var match = ImdbIdRegex.Match(fileName);
-                if (match.Success)
+                var imdbId = ExtractImdbId(fileName);
+                if (imdbId != null)
                 {
-                    var imdbId = match.Value;
                     if (!index.ContainsKey(imdbId))
                         index[imdbId] = new List<string>();
                     index[imdbId].Add(file);
@@ -160,6 +184,7 @@ public class FileScannerService
                 movie.FanArtLocation = fanArtLoc ?? string.Empty;
                 movie.PosterFileLocation = posterLoc ?? string.Empty;
                 movie.DateAdded = File.GetCreationTime(movieFileLoc.First()).ToString("yyyy-MM-dd");
+                movie.HasNfo = true;
 
                 movies.Add(movie);
             }
@@ -168,6 +193,30 @@ public class FileScannerService
         {
             Log.Error("An error occurs when processing nfo file: {Nfo}", currentNfo);
             Log.Error(ex.ToString());
+        }
+        return movies;
+    }
+
+    private List<Movie> ProcessOrphanVideos(Dictionary<string, List<string>> movieFileIndex, List<string> knownImdbIds)
+    {
+        var movies = new List<Movie>();
+        var known = new HashSet<string>(knownImdbIds, StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in movieFileIndex)
+        {
+            if (known.Contains(kvp.Key)) continue;
+
+            var files = kvp.Value;
+            var firstFile = files.First();
+            movies.Add(new Movie
+            {
+                ImdbId = kvp.Key,
+                Title = kvp.Key,
+                MovieLocation = string.Join("|", files),
+                PosterFileLocation = string.Empty,
+                FanArtLocation = string.Empty,
+                DateAdded = File.GetCreationTime(firstFile).ToString("yyyy-MM-dd"),
+                HasNfo = false,
+            });
         }
         return movies;
     }
@@ -189,10 +238,24 @@ public class FileScannerService
     {
         if (string.IsNullOrEmpty(title)) return null;
 
+        var fc2 = Fc2Regex.Match(title);
+        if (fc2.Success) return fc2.Value.ToUpperInvariant();
+
         var imdb = title.Split(' ')[0];
         if (StrictImdbRegex.IsMatch(imdb)) return imdb;
 
         var match = ImdbIdRegex.Match(title);
+        return match.Success ? match.Value : null;
+    }
+
+    private static string? ExtractImdbId(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return null;
+
+        var fc2 = Fc2Regex.Match(text);
+        if (fc2.Success) return fc2.Value.ToUpperInvariant();
+
+        var match = ImdbIdRegex.Match(text);
         return match.Success ? match.Value : null;
     }
 

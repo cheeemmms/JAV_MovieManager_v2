@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using jav_manager_api.Data;
 using jav_manager_api.Models.DTOs;
 using jav_manager_api.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace jav_manager_api.Controllers;
 
@@ -12,11 +14,13 @@ public class MoviesController : ControllerBase
 {
     private readonly MovieService _movieService;
     private readonly FileScannerService _scannerService;
+    private readonly AppDbContext _context;
 
-    public MoviesController(MovieService movieService, FileScannerService scannerService)
+    public MoviesController(MovieService movieService, FileScannerService scannerService, AppDbContext context)
     {
         _movieService = movieService;
         _scannerService = scannerService;
+        _context = context;
     }
 
     [HttpGet]
@@ -83,7 +87,12 @@ public class MoviesController : ControllerBase
     [HttpPost("scan")]
     public async Task<ActionResult> Scan([FromBody] ScanRequest request)
     {
-        var scanResult = _scannerService.ScanFiles(request.Directory, request.DateRange);
+        var scanNoMetadata = true;
+        var setting = await _context.UserSettings.FirstOrDefaultAsync(s => s.Key == "ScanNoMetadataMovies");
+        if (setting != null && bool.TryParse(setting.Value, out var parsed))
+            scanNoMetadata = parsed;
+
+        var scanResult = _scannerService.ScanFiles(request.Directory, request.DateRange, scanNoMetadata);
         await _movieService.InsertMoviesAsync(scanResult.Movies, request.ScrapeActorInfo, request.ForceUpdate);
         await _movieService.DeleteNonExistentMoviesAsync(scanResult.AllImdbIds);
 

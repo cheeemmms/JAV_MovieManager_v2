@@ -222,6 +222,11 @@ public class MovieService
             query = query.Where(m => m.Favorite == 1);
         }
 
+        if (request.UnknownOnly)
+        {
+            query = query.Where(m => !m.HasNfo);
+        }
+
         if (request.Actors.Count > 0)
         {
             if (request.IsAndOperator)
@@ -436,6 +441,7 @@ public class MovieService
             MovieLocation = movie.MovieLocation,
             DateAdded = movie.DateAdded,
             ReleaseDate = movie.ReleaseDate,
+            HasNfo = movie.HasNfo,
         };
 
         foreach (var ma in movie.MovieActors)
@@ -477,6 +483,7 @@ public class MovieService
         existing.FanArtLocation = scanned.FanArtLocation;
         existing.MovieLocation = scanned.MovieLocation;
         existing.ReleaseDate = scanned.ReleaseDate;
+        existing.HasNfo = scanned.HasNfo;
 
         if (string.IsNullOrEmpty(existing.DateAdded) && !string.IsNullOrEmpty(scanned.DateAdded))
         {
@@ -563,6 +570,7 @@ public class MovieService
             DateAdded = movie.DateAdded,
             ReleaseDate = movie.ReleaseDate,
             LastPlayedAt = movie.LastPlayedAt,
+            HasNfo = movie.HasNfo,
             Year = movie.Year,
             Runtime = movie.Runtime,
             PlayedCount = movie.PlayedCount,

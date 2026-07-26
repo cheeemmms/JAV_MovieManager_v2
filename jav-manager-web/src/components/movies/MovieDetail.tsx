@@ -124,10 +124,17 @@ export function MovieDetail() {
                 transition={{ delay: 0.1 }}
                 className="flex-1 min-w-0"
               >
-                <p className="text-xs font-mono tracking-[0.15em] text-[var(--brand-500)] font-semibold uppercase">
+                <p className="text-xs font-mono tracking-[0.15em] text-[var(--brand-500)] font-semibold uppercase flex items-center gap-2">
                   {movie.imdbId}
+                  {!movie.hasNfo && (
+                    <span className="rounded-full bg-amber-500/15 text-amber-500 px-2 py-0.5 text-[10px] font-medium normal-case tracking-normal">
+                      未知信息
+                    </span>
+                  )}
                 </p>
-                <h1 className="mt-2 text-2xl md:text-3xl font-bold tracking-tight leading-tight">{movie.title}</h1>
+                <h1 className="mt-2 text-2xl md:text-3xl font-bold tracking-tight leading-tight">
+                  {movie.hasNfo ? movie.title : "未知影片"}
+                </h1>
 
                 <div className="mt-5 flex items-center gap-2">
                   <Button className="rounded-full flex-1 md:flex-none" size="lg" onClick={handlePlay}>
@@ -149,10 +156,10 @@ export function MovieDetail() {
                       }`}
                     />
                   </Button>
-                  <Button
+                    <Button
                     variant="outline"
                     size="icon"
-                    className="rounded-full hidden md:inline-flex"
+                    className="rounded-full"
                     onClick={handleOpenFolder}
                     disabled={openFolder.isPending}
                     title="Open in File Explorer"
@@ -252,6 +259,12 @@ export function MovieDetail() {
                     </div>
                   )}
                 </div>
+
+                {!movie.hasNfo && (
+                  <div className="mt-4 rounded-[var(--radius)] border border-border/60 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                    尚未扫描到 NFO 元数据，无封面与简介。可在文件管理器中补充 .nfo / 封面后重新扫描以完善信息。
+                  </div>
+                )}
 
                 {(movie.actors.length > 0 || movie.genres.length > 0 || movie.tags.length > 0) && (
                   <>

@@ -131,6 +131,40 @@ using (var scope = app.Services.CreateScope())
             Directory.CreateDirectory(dir);
     }
     db.Database.EnsureCreated();
+    EnsureSchemaColumns(db);
+}
+
+static void EnsureSchemaColumns(AppDbContext context)
+{
+    var conn = context.Database.GetDbConnection();
+    var wasClosed = conn.State == System.Data.ConnectionState.Closed;
+    if (wasClosed) conn.Open();
+    try
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "PRAGMA table_info(\"Movies\")";
+        using var reader = cmd.ExecuteReader();
+        bool hasColumn = false;
+        while (reader.Read())
+        {
+            if (reader.GetString(1).Equals("HasNfo", StringComparison.OrdinalIgnoreCase))
+            {
+                hasColumn = true;
+                break;
+            }
+        }
+        reader.Close();
+        if (!hasColumn)
+        {
+            using var alt = conn.CreateCommand();
+            alt.CommandText = "ALTER TABLE \"Movies\" ADD COLUMN \"HasNfo\" INTEGER NOT NULL DEFAULT 0";
+            alt.ExecuteNonQuery();
+        }
+    }
+    finally
+    {
+        if (wasClosed) conn.Close();
+    }
 }
 
 if (app.Environment.IsDevelopment())

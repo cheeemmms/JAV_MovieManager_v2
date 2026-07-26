@@ -19,6 +19,7 @@ public class MovieViewModel
     public double Progress { get; set; }
     public double Rating { get; set; }
     public int Favorite { get; set; }
+    public bool HasNfo { get; set; }
     public List<string> Actors { get; set; } = new();
     public List<string> Genres { get; set; } = new();
     public List<string> Tags { get; set; } = new();

@@ -19,6 +19,7 @@ interface FilterState {
   playedMin: number | null
   playedMax: number | null
   favoriteOnly: boolean
+  unknownOnly: boolean
   isAndOperator: boolean
   sortBy: string
   sortOrder: string
@@ -45,6 +46,7 @@ const defaultFilters = {
   playedMin: null,
   playedMax: null,
   favoriteOnly: false,
+  unknownOnly: false,
   isAndOperator: true,
   sortBy: "dateAdded",
   sortOrder: "desc",
@@ -74,6 +76,7 @@ export const useFilterStore = create<FilterState>((set, get) => ({
       playedMin: s.playedMin,
       playedMax: s.playedMax,
       favoriteOnly: s.favoriteOnly,
+      unknownOnly: s.unknownOnly,
       isAndOperator: s.isAndOperator,
       sortBy: s.sortBy,
       sortOrder: s.sortOrder,

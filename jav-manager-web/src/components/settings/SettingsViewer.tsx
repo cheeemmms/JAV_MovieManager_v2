@@ -27,6 +27,7 @@ const settingsSchema = z.object({
   scrapeActorInfo: z.boolean(),
   forceUpdate: z.boolean(),
   previewGenerationEnabled: z.boolean(),
+  scanNoMetadataMovies: z.boolean(),
 })
 
 type SettingsForm = z.infer<typeof settingsSchema>
@@ -55,6 +56,7 @@ export function SettingsViewer() {
       scrapeActorInfo: false,
       forceUpdate: false,
       previewGenerationEnabled: true,
+      scanNoMetadataMovies: true,
     },
   })
 
@@ -80,6 +82,7 @@ export function SettingsViewer() {
         scrapeActorInfo: settings.ScanScrapeActorInfo === "true",
         forceUpdate: settings.ScanForceUpdate === "true",
         previewGenerationEnabled: settings.PreviewGenerationEnabled !== "false",
+        scanNoMetadataMovies: settings.ScanNoMetadataMovies !== "false",
       })
     }
   }, [settings, reset])
@@ -93,6 +96,7 @@ export function SettingsViewer() {
         ScanScrapeActorInfo: String(data.scrapeActorInfo),
         ScanForceUpdate: String(data.forceUpdate),
         PreviewGenerationEnabled: String(data.previewGenerationEnabled),
+        ScanNoMetadataMovies: String(data.scanNoMetadataMovies),
       })
       toast.success("Settings saved successfully")
     } catch {
@@ -290,6 +294,26 @@ export function SettingsViewer() {
                             <span className="flex items-center gap-1">
                               <RotateCcw className="h-3 w-3" />
                               Force update
+                            </span>
+                          </label>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Controller
+                            name="scanNoMetadataMovies"
+                            control={control}
+                            render={({ field }) => (
+                              <Checkbox
+                                id="scanNoMetadataMovies"
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            )}
+                          />
+                          <label htmlFor="scanNoMetadataMovies" className="text-sm font-medium cursor-pointer">
+                            <span className="flex items-center gap-1">
+                              <FolderOpen className="h-3 w-3" />
+                              扫描无 NFO 影片（含 FC2）
                             </span>
                           </label>
                         </div>

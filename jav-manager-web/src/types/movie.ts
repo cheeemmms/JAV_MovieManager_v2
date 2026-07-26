@@ -16,6 +16,7 @@ export interface Movie {
   progress: number
   rating: number
   favorite: boolean
+  hasNfo: boolean
   actors: string[]
   genres: string[]
   tags: string[]
@@ -36,6 +37,7 @@ export interface MovieViewModel {
   progress: number
   rating: number
   favorite: boolean
+  hasNfo: boolean
   actors: string[]
   genres: string[]
   tags: string[]

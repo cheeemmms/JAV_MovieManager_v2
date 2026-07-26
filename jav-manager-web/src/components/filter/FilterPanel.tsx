@@ -100,6 +100,7 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
     ageTo,
     sortBy,
     sortOrder,
+    unknownOnly,
     setFilter,
     resetFilters,
   } = useFilterStore()
@@ -284,6 +285,22 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
                     +{activeOptions.length - MAX_VISIBLE_OPTIONS} more
                   </button>
                 )}
+              </div>
+
+              <div className="flex items-center justify-between border-t border-border/60 pt-3 mt-1">
+                <span className="text-sm font-medium">未知信息（无 NFO）</span>
+                <button
+                  type="button"
+                  onClick={() => setFilter("unknownOnly", !unknownOnly)}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-sm font-medium transition-colors",
+                    unknownOnly
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-input hover:bg-accent hover:text-accent-foreground"
+                  )}
+                >
+                  {unknownOnly ? "已开启" : "关闭"}
+                </button>
               </div>
             </div>
           )}
