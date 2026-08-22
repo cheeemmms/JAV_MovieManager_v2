@@ -7,6 +7,7 @@ import { MovieGrid } from "@/components/movies/MovieGrid"
 import { MovieDetail } from "@/components/movies/MovieDetail"
 import { VideoPlayer } from "@/components/player/VideoPlayer"
 import { Dashboard } from "@/components/dashboard/Dashboard"
+import { WatchlistPage } from "@/components/dashboard/WatchlistPage"
 import { SettingsViewer } from "@/components/settings/SettingsViewer"
 import { ActorGrid } from "@/components/actors/ActorGrid"
 import { ActorDetail } from "@/components/actors/ActorDetail"
@@ -91,6 +92,7 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/actors" element={<ActorGrid />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/dashboard/watchlist" element={<WatchlistPage />} />
             <Route path="/settings" element={<Settings />} />
           </Route>
           <Route path="/movie/:imdbId" element={<MovieDetail />} />

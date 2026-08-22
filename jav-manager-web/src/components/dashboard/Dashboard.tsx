@@ -48,8 +48,10 @@ export function Dashboard() {
       <div className="space-y-4 md:space-y-6">
         <StatCards stats={stats} />
         <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
-          <TopChart stats={stats} />
-          <div className="space-y-6">
+          <div className="min-w-0">
+            <TopChart stats={stats} />
+          </div>
+          <div className="min-w-0 space-y-6">
             <TrendChart stats={stats} />
             <Heatmap stats={stats} />
           </div>

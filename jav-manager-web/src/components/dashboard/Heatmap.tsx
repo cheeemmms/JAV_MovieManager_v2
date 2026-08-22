@@ -111,7 +111,7 @@ export function Heatmap({ stats }: HeatmapProps) {
           ))}
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="min-w-0 flex-1 overflow-x-auto">
           <div className="relative" style={{ width: totalWeeks * 16 }}>
             <div className="flex mb-1">
               {monthLabels.map((m, i) => (
