@@ -1,16 +1,18 @@
-import { useState, useCallback, useRef, useEffect } from "react"
+import { useState, useCallback, useRef, useEffect, useMemo } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { motion, AnimatePresence } from "framer-motion"
 import { ArrowLeft, Heart, AlertTriangle } from "lucide-react"
 import { toast } from "sonner"
 import { ArtPlayerWrapper } from "./ArtPlayerWrapper"
+import { NativeVideoPlayer } from "./NativeVideoPlayer"
 import { MovieCard } from "@/components/movies/MovieCard"
 import { useMovie, useToggleFavorite } from "@/services/movieService"
 import { fetchJson, getMediaUrl } from "@/services/api"
 import { useSettings } from "@/services/settingsService"
 import { usePlayerStore } from "@/stores/playerStore"
 import { usePlaybackRecording } from "@/hooks/usePlaybackRecording"
+import { isIOS } from "@/lib/utils"
 import type { MovieViewModel } from "@/types/movie"
 import type Artplayer from "artplayer"
 
@@ -21,6 +23,9 @@ export function VideoPlayer() {
   const toggleFavorite = useToggleFavorite()
   const { setCurrent, setPlaying, setProgress } = usePlayerStore()
   const art = useRef<Artplayer | null>(null)
+  const nativeVideoRef = useRef<HTMLVideoElement | null>(null)
+  const isIosDevice = useMemo(() => isIOS(), [])
+  const hasStartedRecordingRef = useRef(false)
   const [dismissedFor, setDismissedFor] = useState<string | null>(null)
   const [hevcWarning, setHevcWarning] = useState(false)
   const [videoError, setVideoError] = useState("")
@@ -83,6 +88,7 @@ export function VideoPlayer() {
 
   useEffect(() => {
     if (imdbId) setCurrent(imdbId)
+    hasStartedRecordingRef.current = false
     return () => {
       setCurrent(null)
       setPlaying(false)
@@ -180,13 +186,19 @@ export function VideoPlayer() {
   }, [checkHEVCSupport, startRecording])
 
   const handleResume = useCallback(() => {
-    if (art.current && movie) {
+    if (isIosDevice) {
+      const video = nativeVideoRef.current
+      if (video && movie) {
+        video.currentTime = (movie.progress / 100) * (video.duration || 0)
+        video.play().catch(() => { /* user gesture required state already satisfied */ })
+      }
+    } else if (art.current && movie) {
       const seekTime = (movie.progress / 100) * art.current.duration
       art.current.seek = seekTime
       art.current.play()
     }
     setDismissedFor(imdbId ?? null)
-  }, [movie, imdbId])
+  }, [movie, imdbId, isIosDevice])
 
   const handleStartFromBeginning = useCallback(() => {
     setDismissedFor(imdbId ?? null)
@@ -197,6 +209,14 @@ export function VideoPlayer() {
     progressRef.current = pct
     setProgress(pct)
   }, [setProgress])
+
+  const handleNativeFirstPlay = useCallback(() => {
+    if (!hasStartedRecordingRef.current) {
+      hasStartedRecordingRef.current = true
+      setVideoError("")
+      startRecording()
+    }
+  }, [startRecording])
 
   const handlePlay = useCallback(() => setPlaying(true), [setPlaying])
   const handlePause = useCallback(() => setPlaying(false), [setPlaying])
@@ -294,19 +314,35 @@ export function VideoPlayer() {
     >
       <div className="relative w-full h-[calc(100vh-70px)] max-sm:aspect-video max-sm:h-auto">
         <div className="absolute inset-0">
-          <ArtPlayerWrapper
-            imdbId={imdbId ?? ""}
-            videoUrl={streamUrl}
-            posterUrl={posterUrl}
-            subtitleUrl={subtitleUrl}
-            autoplay={!showResumePrompt}
-            onReady={handleReady}
-            onTimeUpdate={handleTimeUpdate}
-            onPlay={handlePlay}
-            onPause={handlePause}
-            onEnded={handleEnded}
-            onError={handleVideoError}
-          />
+          {isIosDevice ? (
+            <NativeVideoPlayer
+              ref={nativeVideoRef}
+              videoUrl={streamUrl}
+              posterUrl={posterUrl}
+              subtitleUrl={subtitleUrl}
+              autoPlay={false}
+              onFirstPlay={handleNativeFirstPlay}
+              onTimeUpdate={handleTimeUpdate}
+              onPlay={handlePlay}
+              onPause={handlePause}
+              onEnded={handleEnded}
+              onError={handleVideoError}
+            />
+          ) : (
+            <ArtPlayerWrapper
+              imdbId={imdbId ?? ""}
+              videoUrl={streamUrl}
+              posterUrl={posterUrl}
+              subtitleUrl={subtitleUrl}
+              autoplay={!showResumePrompt}
+              onReady={handleReady}
+              onTimeUpdate={handleTimeUpdate}
+              onPlay={handlePlay}
+              onPause={handlePause}
+              onEnded={handleEnded}
+              onError={handleVideoError}
+            />
+          )}
         </div>
 
         <button

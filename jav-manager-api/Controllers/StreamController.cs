@@ -20,8 +20,19 @@ public class StreamController : ControllerBase
         var filePath = _streamService.GetMovieFilePath(imdbId);
         if (filePath == null) return NotFound();
 
+        var contentType = Path.GetExtension(filePath).ToLowerInvariant() switch
+        {
+            ".mkv" => "video/x-matroska",
+            ".avi" => "video/x-msvideo",
+            ".mov" => "video/quicktime",
+            ".wmv" => "video/x-ms-wmv",
+            ".ts" => "video/mp2t",
+            ".webm" => "video/webm",
+            _ => "video/mp4",
+        };
+
         var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return new FileStreamResult(stream, "video/mp4")
+        return new FileStreamResult(stream, contentType)
         {
             EnableRangeProcessing = true
         };
@@ -41,15 +52,9 @@ public class StreamController : ControllerBase
         var subtitle = _streamService.GetSubtitleContent(imdbId);
         if (subtitle == null) return NoContent();
 
-        var contentType = subtitle.Value.Extension switch
-        {
-            ".vtt" => "text/vtt; charset=utf-8",
-            ".srt" => "text/plain; charset=utf-8",
-            ".ass" => "text/plain; charset=utf-8",
-            _ => "text/plain; charset=utf-8",
-        };
-
-        return File(subtitle.Value.Content, contentType);
+        // GetSubtitleContent 已将 .srt / .ass 统一转换为 WebVTT 文本，
+        // 一律以 text/vtt 输出（iOS 原生 <track> 强制要求该 MIME）。
+        return File(subtitle.Value.Content, "text/vtt; charset=utf-8");
     }
 
     [HttpGet("{imdbId}/preview.vtt")]
