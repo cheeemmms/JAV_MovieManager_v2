@@ -30,7 +30,11 @@ function Clear-Directory {
                 $preservedItems[$name] = $tempPath
             }
         }
-        Get-ChildItem -Path $Path -Exclude "*.preserve" | Remove-Item -Recurse -Force
+        # 注意：不直接管道给 Remove-Item —— PS 5.1 下个别 DirectoryInfo 会以
+        # PSObject 形式传出导致 InputObjectNotBound 绑定失败；逐条 -LiteralPath 最稳
+        Get-ChildItem -Path $Path -Exclude "*.preserve" | ForEach-Object {
+            Remove-Item -LiteralPath $_.FullName -Recurse -Force
+        }
         foreach ($kv in $preservedItems.GetEnumerator()) {
             $originalPath = Join-Path $Path $kv.Key
             Rename-Item $kv.Value $originalPath
