@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { Toaster } from "sonner"
 import { AppLayout } from "@/components/layout/AppLayout"
+import { ScrollToTop } from "@/components/layout/ScrollToTop"
 import { MovieGrid } from "@/components/movies/MovieGrid"
 import { MovieDetail } from "@/components/movies/MovieDetail"
 import { VideoPlayer } from "@/components/player/VideoPlayer"
@@ -87,6 +88,7 @@ function App() {
       <BrowserRouter>
         <ErrorBoundary>
         <AuthRedirector />
+        <ScrollToTop />
         <Routes>
           <Route element={<AppLayout />}>
             <Route path="/" element={<HomePage />} />

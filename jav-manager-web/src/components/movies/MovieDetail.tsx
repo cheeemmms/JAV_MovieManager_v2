@@ -30,7 +30,9 @@ export function MovieDetail() {
   }
 
   const handleBack = () => {
-    navigate("/")
+    // POP 返回来源页（网格/演员页），触发其滚动恢复；直接打开链接时回退到主页
+    if (window.history.length > 1) navigate(-1)
+    else navigate("/")
   }
 
   const handleToggleFavorite = () => {

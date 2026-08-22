@@ -10,9 +10,11 @@ import type { MovieViewModel } from "@/types/movie"
 interface MovieCardProps {
   movie: MovieViewModel
   index?: number
+  /** 跳转详情前触发（父页面用于记录滚动恢复位置） */
+  onNavigateStart?: () => void
 }
 
-export function MovieCard({ movie, index = 0 }: MovieCardProps) {
+export function MovieCard({ movie, index = 0, onNavigateStart }: MovieCardProps) {
   const navigate = useNavigate()
   const isDesktop = useMediaQuery("(min-width: 768px)")
 
@@ -22,6 +24,7 @@ export function MovieCard({ movie, index = 0 }: MovieCardProps) {
     : ""
 
   const handleClick = () => {
+    onNavigateStart?.()
     navigate(`/movie/${movie.imdbId}`)
   }
 

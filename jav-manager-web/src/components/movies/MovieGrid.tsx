@@ -5,6 +5,7 @@ import { useNavigationType } from "react-router-dom"
 import { MovieCard } from "./MovieCard"
 import { useFilterStore } from "@/stores/filterStore"
 import { fetchJson } from "@/services/api"
+import { saveScrollPos, loadScrollPos, clearScrollPos } from "@/lib/scrollRestore"
 import type { FilterResponse } from "@/types/filter"
 
 const PAGE_SIZE = 30
@@ -22,36 +23,13 @@ async function fetchMovies(
   })
 }
 
-function saveScrollPosition(index: number) {
-  try {
-    sessionStorage.setItem(SCROLL_STORAGE_KEY, String(index))
-  } catch {
-    // ignore
-  }
-}
-
-function loadScrollPosition(): number | null {
-  try {
-    const raw = sessionStorage.getItem(SCROLL_STORAGE_KEY)
-    if (raw === null) return null
-    const index = Number(raw)
-    return Number.isFinite(index) && index >= 0 ? index : null
-  } catch {
-    return null
-  }
-}
-
-function clearScrollPosition() {
-  try {
-    sessionStorage.removeItem(SCROLL_STORAGE_KEY)
-  } catch {
-    // ignore
-  }
+/** sticky Navbar 高度（恢复时让目标行紧贴其下沿，而非被遮住） */
+function getTopBarHeight(): number {
+  return document.querySelector("nav")?.getBoundingClientRect().height ?? 44
 }
 
 export function MovieGrid() {
   const gridRef = useRef<VirtuosoGridHandle>(null)
-  const scrollMovieIndexRef = useRef(0)
   const [containerWidth, setContainerWidth] = useState(0)
   const navigationType = useNavigationType()
 
@@ -126,29 +104,35 @@ export function MovieGrid() {
     return result
   }, [movies, itemsPerRow])
 
+  // POP 返回：按被点击影片的全局序号定位其所在行，紧贴顶栏下沿。
+  // 序号在首次渲染时读入 ref 并立即清除（一次性消费）——不能放在依赖
+  // itemsPerRow 的 useMemo 里读，否则列数随宽度测量变化时会二次读取已清空的值。
+  const savedMovieIndexRef = useRef<number | null>(null)
+  if (savedMovieIndexRef.current === null && navigationType === "POP") {
+    const saved = loadScrollPos(SCROLL_STORAGE_KEY)
+    savedMovieIndexRef.current = saved ?? 0
+    clearScrollPos(SCROLL_STORAGE_KEY)
+  }
+
+  // offset 为负的顶栏高度（Virtuoso 默认把行对齐到窗口最顶端，会被 sticky Navbar 遮住）
   const initialTopMostItemIndex = useMemo(() => {
-    if (navigationType === "POP" && itemsPerRow > 0) {
-      const saved = loadScrollPosition()
-      if (saved && saved > 0) {
-        return Math.floor(saved / itemsPerRow)
+    const saved = savedMovieIndexRef.current
+    if (saved && saved > 0 && itemsPerRow > 0) {
+      return {
+        index: Math.floor(saved / itemsPerRow),
+        align: "start" as const,
+        offset: -getTopBarHeight(),
       }
     }
     return 0
-  }, [navigationType, itemsPerRow])
+  }, [itemsPerRow])
 
+  // PUSH 新进入时清除可能残留的旧值（如从详情页点筛选标签跳转过来）
   useEffect(() => {
-    if (navigationType === "PUSH") {
-      clearScrollPosition()
+    if (navigationType !== "POP") {
+      clearScrollPos(SCROLL_STORAGE_KEY)
     }
   }, [navigationType])
-
-  useEffect(() => {
-    return () => {
-      if (scrollMovieIndexRef.current > 0) {
-        saveScrollPosition(scrollMovieIndexRef.current)
-      }
-    }
-  }, [])
 
   return (
     <div ref={containerRef} className="w-full max-w-[1920px] mx-auto px-4 py-4">
@@ -184,12 +168,8 @@ export function MovieGrid() {
             fetchNextPage()
           }
         }}
-        itemContent={(_, row) => {
-          const firstMovie = row[0]
-          const movieIndex = movies.indexOf(firstMovie)
-          if (movieIndex >= 0) {
-            scrollMovieIndexRef.current = movieIndex
-          }
+        itemContent={(rowIndex, row) => {
+          const rowStartIndex = rowIndex * itemsPerRow
 
           return (
             <div
@@ -199,7 +179,12 @@ export function MovieGrid() {
               }}
             >
               {row.map((movie, i) => (
-                <MovieCard key={movie.imdbId} movie={movie} index={i} />
+                <MovieCard
+                  key={movie.imdbId}
+                  movie={movie}
+                  index={i}
+                  onNavigateStart={() => saveScrollPos(SCROLL_STORAGE_KEY, rowStartIndex + i)}
+                />
               ))}
             </div>
           )

@@ -1,9 +1,12 @@
-import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useEffect, useState } from "react"
+import { useNavigate, useNavigationType } from "react-router-dom"
 import { Search, Users, Film } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { useActors } from "@/services/actorService"
 import { getMediaUrl } from "@/services/api"
+import { saveScrollPos, loadScrollPos, clearScrollPos } from "@/lib/scrollRestore"
+
+const SCROLL_KEY = "jav-manager-actors-scroll"
 
 function calcAge(dateofBirth: string): number | null {
   if (!dateofBirth) return null
@@ -73,9 +76,21 @@ function ActorListCard({
 export function ActorGrid() {
   const [search, setSearch] = useState("")
   const navigate = useNavigate()
+  const navigationType = useNavigationType()
   const { data: actors, isLoading, isError } = useActors(search)
 
+  // POP 返回时恢复到离开前的滚动位置（一次性消费）
+  useEffect(() => {
+    if (navigationType !== "POP" || !actors?.length) return
+    const y = loadScrollPos(SCROLL_KEY)
+    if (y != null) {
+      requestAnimationFrame(() => window.scrollTo(0, y))
+    }
+    clearScrollPos(SCROLL_KEY)
+  }, [navigationType, actors])
+
   const handleActorClick = (name: string) => {
+    saveScrollPos(SCROLL_KEY, window.scrollY)
     navigate(`/actor/${encodeURIComponent(name)}`)
   }
 

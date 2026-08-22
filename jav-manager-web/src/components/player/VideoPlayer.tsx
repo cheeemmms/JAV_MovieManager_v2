@@ -229,7 +229,9 @@ export function VideoPlayer() {
 
   const handleBack = useCallback(() => {
     endRecording(progressRef.current)
-    navigate(`/movie/${imdbId}`)
+    // POP 返回详情页，保持 网格→详情→播放 的完整后退链；直接打开时回退到详情页
+    if (window.history.length > 1) navigate(-1)
+    else navigate(`/movie/${imdbId}`)
   }, [navigate, endRecording, imdbId])
 
   const handleToggleFavorite = useCallback(() => {

@@ -1,11 +1,12 @@
-import { useState } from "react"
-import { useParams, useNavigate } from "react-router-dom"
+import { useEffect, useState } from "react"
+import { useParams, useNavigate, useNavigationType } from "react-router-dom"
 import { ArrowLeft, Heart, Star, Film, Play, Clock, Calendar, Flame, ArrowUpDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { MovieCard } from "@/components/movies/MovieCard"
 import { useActorDetail, useActorStats, useActorMovies } from "@/services/actorService"
 import { useFilterStore } from "@/stores/filterStore"
 import { getMediaUrl } from "@/services/api"
+import { saveScrollPos, loadScrollPos, clearScrollPos } from "@/lib/scrollRestore"
 
 function formatDuration(seconds: number): string {
   const hours = Math.floor(seconds / 3600)
@@ -59,11 +60,23 @@ const SORT_OPTIONS = [
 export function ActorDetail() {
   const { name } = useParams<{ name: string }>()
   const navigate = useNavigate()
+  const navigationType = useNavigationType()
   const [sortBy, setSortBy] = useState("dateAdded")
 
   const { data: actor, isLoading: actorLoading } = useActorDetail(name ?? "")
   const { data: stats } = useActorStats(name ?? "")
   const { data: moviesData, isLoading: moviesLoading } = useActorMovies(name ?? "", sortBy)
+
+  // 从演员页点进影片再返回（POP）时，恢复本页离开前的滚动位置（一次性消费）
+  const scrollKey = `jav-manager-actor-scroll:${name ?? ""}`
+  useEffect(() => {
+    if (navigationType !== "POP" || !moviesData) return
+    const y = loadScrollPos(scrollKey)
+    if (y != null) {
+      requestAnimationFrame(() => window.scrollTo(0, y))
+    }
+    clearScrollPos(scrollKey)
+  }, [navigationType, moviesData, scrollKey])
 
   if (actorLoading) {
     return (
@@ -113,7 +126,7 @@ export function ActorDetail() {
     <div className="min-h-screen bg-background">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/actors"))}
           className="inline-flex items-center gap-1.5 text-eyebrow hover:text-foreground mb-4 transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
@@ -279,7 +292,12 @@ export function ActorDetail() {
           {!moviesLoading && movies.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
               {movies.map((movie, index) => (
-                <MovieCard key={movie.imdbId} movie={movie} index={index} />
+                <MovieCard
+                  key={movie.imdbId}
+                  movie={movie}
+                  index={index}
+                  onNavigateStart={() => saveScrollPos(scrollKey, window.scrollY)}
+                />
               ))}
             </div>
           )}
