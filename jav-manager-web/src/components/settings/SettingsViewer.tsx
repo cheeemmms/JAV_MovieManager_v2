@@ -98,6 +98,7 @@ export function SettingsViewer() {
         PreviewGenerationEnabled: String(data.previewGenerationEnabled),
         ScanNoMetadataMovies: String(data.scanNoMetadataMovies),
       })
+      reset(data)
       toast.success("Settings saved successfully")
     } catch {
       toast.error("Failed to save settings")
