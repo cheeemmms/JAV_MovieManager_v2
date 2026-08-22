@@ -27,6 +27,7 @@ builder.Services.AddScoped<ActorService>();
 builder.Services.AddScoped<MovieService>();
 builder.Services.AddScoped<ScrapeService>();
 builder.Services.AddScoped<StatsService>();
+builder.Services.AddScoped<WatchedMovieService>();
 builder.Services.AddScoped<StreamService>();
 
 var corsOrigins = builder.Configuration.GetSection("ApiSettings:CorsOrigins").Get<string[]>()
@@ -133,6 +134,75 @@ using (var scope = app.Services.CreateScope())
     db.Database.EnsureCreated();
     EnsureSchemaColumns(db);
     BackfillHasNfo(db);
+    EnsureWatchedMovieTable(db);
+    BackfillWatchedMovies(db);
+}
+
+// 观影片单快照表：EnsureCreated 只对新库建表，已有库需手动幂等建表。
+// 与 Movie 无外键——影片删库后记录保留（只增不减）。
+static void EnsureWatchedMovieTable(AppDbContext context)
+{
+    var conn = context.Database.GetDbConnection();
+    var wasClosed = conn.State == System.Data.ConnectionState.Closed;
+    if (wasClosed) conn.Open();
+    try
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = @"
+CREATE TABLE IF NOT EXISTS ""WatchedMovies"" (
+    ""ImdbId"" TEXT NOT NULL CONSTRAINT ""PK_WatchedMovies"" PRIMARY KEY,
+    ""Title"" TEXT NOT NULL DEFAULT '',
+    ""Actors"" TEXT NOT NULL DEFAULT '',
+    ""PlayCount"" INTEGER NOT NULL DEFAULT 0,
+    ""TotalDurationSec"" INTEGER NOT NULL DEFAULT 0,
+    ""FirstWatchedAt"" TEXT NOT NULL DEFAULT '',
+    ""LastWatchedAt"" TEXT NOT NULL DEFAULT ''
+)";
+        cmd.ExecuteNonQuery();
+    }
+    finally
+    {
+        if (wasClosed) conn.Close();
+    }
+}
+
+// 幂等回填：将现有播放历史中"仍在库"的影片聚合进片单（已删影片的历史
+// 已随 Movie 级联删除，无法找回）。INSERT OR IGNORE 保证可每次启动安全重跑，
+// 不会与运行期 upsert 产生重复计数。
+static void BackfillWatchedMovies(AppDbContext context)
+{
+    var conn = context.Database.GetDbConnection();
+    var wasClosed = conn.State == System.Data.ConnectionState.Closed;
+    if (wasClosed) conn.Open();
+    try
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = @"
+INSERT OR IGNORE INTO ""WatchedMovies""
+    (""ImdbId"", ""Title"", ""Actors"", ""PlayCount"", ""TotalDurationSec"", ""FirstWatchedAt"", ""LastWatchedAt"")
+SELECT
+    ph.""MovieId"",
+    COALESCE(m.""Title"", ''),
+    COALESCE((
+        SELECT GROUP_CONCAT(a.""Name"", ', ')
+        FROM ""MovieActors"" ma JOIN ""Actors"" a ON a.""Id"" = ma.""ActorId""
+        WHERE ma.""ImdbId"" = ph.""MovieId""
+    ), ''),
+    COUNT(*),
+    COALESCE(SUM(ph.""Duration""), 0),
+    MIN(ph.""StartedAt""),
+    MAX(ph.""StartedAt"")
+FROM ""PlaybackHistories"" ph
+JOIN ""Movies"" m ON m.""ImdbId"" = ph.""MovieId""
+GROUP BY ph.""MovieId""";
+        var affected = cmd.ExecuteNonQuery();
+        if (affected > 0)
+            Log.Information("Backfilled {Count} watched movies into watchlist snapshot", affected);
+    }
+    finally
+    {
+        if (wasClosed) conn.Close();
+    }
 }
 
 static void EnsureSchemaColumns(AppDbContext context)

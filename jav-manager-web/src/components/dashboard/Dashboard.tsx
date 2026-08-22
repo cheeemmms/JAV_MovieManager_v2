@@ -3,6 +3,7 @@ import { StatCards } from "./StatCards"
 import { TopChart } from "./TopChart"
 import { TrendChart } from "./TrendChart"
 import { Heatmap } from "./Heatmap"
+import { WatchlistSection } from "./WatchlistSection"
 
 export function Dashboard() {
   const { data: stats, isLoading, isError } = useDashboardStats()
@@ -53,6 +54,7 @@ export function Dashboard() {
             <Heatmap stats={stats} />
           </div>
         </div>
+        <WatchlistSection />
       </div>
     </div>
   )

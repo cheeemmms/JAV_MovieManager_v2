@@ -17,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<MovieGenre> MovieGenres => Set<MovieGenre>();
     public DbSet<MovieTag> MovieTags => Set<MovieTag>();
     public DbSet<PlaybackHistory> PlaybackHistories => Set<PlaybackHistory>();
+    public DbSet<WatchedMovie> WatchedMovies => Set<WatchedMovie>();
     public DbSet<PlayList> PlayLists => Set<PlayList>();
     public DbSet<PlayListItem> PlayListItems => Set<PlayListItem>();
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();

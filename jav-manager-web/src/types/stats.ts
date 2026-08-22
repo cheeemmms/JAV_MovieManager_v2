@@ -19,6 +19,24 @@ export interface DailyPlayItem {
   count: number
 }
 
+export interface WatchlistActor {
+  name: string
+  inLibrary: boolean
+}
+
+export interface WatchlistItem {
+  imdbId: string
+  title: string
+  actors: WatchlistActor[]
+  playCount: number
+  totalDurationSec: number
+  firstWatchedAt: string
+  lastWatchedAt: string
+  inLibrary: boolean
+}
+
+export type WatchlistFilter = "all" | "inLibrary" | "deleted"
+
 export interface StatsResponse {
   totalMovies: number
   totalActors: number
