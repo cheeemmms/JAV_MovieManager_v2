@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowLeft, ArrowDown, ArrowUp, ArrowUpDown, History } from "lucide-react"
+import { ArrowLeft, ArrowDown, ArrowUp, ArrowUpDown, History, Download } from "lucide-react"
+import * as XLSX from "xlsx"
 import { useWatchlist } from "@/services/statsService"
 import type { WatchlistFilter } from "@/types/stats"
 
@@ -52,6 +53,26 @@ export function WatchlistPage() {
     }
   }
 
+  // 导出当前筛选 + 排序后的视图为 .xlsx（仅前端，无需额外请求）
+  const handleExport = () => {
+    if (sorted.length === 0) return
+    const rows = sorted.map((item) => ({
+      番号: item.imdbId,
+      片名: item.title || "Unknown title",
+      演员: item.actors.map((a) => a.name).join(", "),
+      播放次数: item.playCount,
+      累计时长_分钟: Math.round(item.totalDurationSec / 60),
+      首次观看: formatDate(item.firstWatchedAt),
+      最后观看: formatDate(item.lastWatchedAt),
+      状态: item.inLibrary ? "在库" : "已删",
+    }))
+    const ws = XLSX.utils.json_to_sheet(rows)
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, ws, "观影片单")
+    const stamp = new Date().toISOString().slice(0, 10)
+    XLSX.writeFile(wb, `WatchedMovies_${filter}_${stamp}.xlsx`)
+  }
+
   const SortableTh = ({ label, k, className = "" }: { label: string; k: SortKey; className?: string }) => (
     <th
       onClick={() => toggleSort(k)}
@@ -89,20 +110,31 @@ export function WatchlistPage() {
             </h1>
           </div>
         </div>
-        <div className="flex items-center gap-1 rounded-full bg-muted p-1">
-          {(Object.keys(filterLabels) as WatchlistFilter[]).map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-                filter === f
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {filterLabels[f]}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={handleExport}
+            disabled={sorted.length === 0 || isLoading}
+            className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-sm font-medium shadow-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+            title="导出当前视图为 .xlsx"
+          >
+            <Download className="h-4 w-4" />
+            Export
+          </button>
+          <div className="flex items-center gap-1 rounded-full bg-muted p-1">
+            {(Object.keys(filterLabels) as WatchlistFilter[]).map((f) => (
+              <button
+                key={f}
+                onClick={() => setFilter(f)}
+                className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+                  filter === f
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {filterLabels[f]}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
