@@ -45,6 +45,35 @@ function Clear-Directory {
     }
 }
 
+# 若上一次构建在 preserve 阶段被中断，目录会以 *.preserve 残留。
+# 在清空前先恢复，避免数据（如 Data 中的 SQLite）被遗漏或重复。
+function Restore-Preserve {
+    param([string]$Path)
+    if (-not (Test-Path $Path)) { return }
+    Get-ChildItem -Path $Path -Filter "*.preserve" -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+        $origName = $_.Name -replace '\.preserve$', ''
+        $origPath = Join-Path $Path $origName
+        if (Test-Path $origPath) { Remove-Item $origPath -Recurse -Force }
+        Rename-Item $_.FullName $origPath -Force
+        Write-Host "  Recovered $origName from previous interrupted run." -ForegroundColor Yellow
+    }
+}
+
+# 构建会重命名/删除 publish 下的目录；若本机仍有已发布的实例在运行，
+# 文件句柄会导致 Rename-Item/Remove-Item 失败（Access denied）。
+# 先停掉运行中实例以释放锁，构建结束后由用户重新启动托盘程序。
+function Stop-RunningApp {
+    $names = @("jav-manager-api", "jav-manager-tray")
+    foreach ($n in $names) {
+        $ps = Get-Process -Name $n -ErrorAction SilentlyContinue
+        if ($ps) {
+            Write-Host "  Stopping running $n (PID $($ps.Id -join ',')) to release file locks..." -ForegroundColor Yellow
+            $ps | Stop-Process -Force
+            $ps | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 Write-Host "[1/3] Building frontend..." -ForegroundColor Yellow
 $webDir = Join-Path $root "jav-manager-web"
 Push-Location $webDir
@@ -62,6 +91,8 @@ Write-Host "[2/3] Publishing API..." -ForegroundColor Yellow
 $apiDir = Join-Path $root "jav-manager-api"
 Push-Location $apiDir
 try {
+    Stop-RunningApp
+    Restore-Preserve $apiPublishDir
     Clear-Directory $apiPublishDir -Preserve @("Data", "Logs", "Certs")
     dotnet publish -c $Configuration -o $apiPublishDir --self-contained true
     Write-Host "  API published to $apiPublishDir" -ForegroundColor Green
