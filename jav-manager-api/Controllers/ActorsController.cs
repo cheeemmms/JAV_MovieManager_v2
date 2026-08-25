@@ -10,11 +10,13 @@ public class ActorsController : ControllerBase
 {
     private readonly ActorService _actorService;
     private readonly ScrapeService _scrapeService;
+    private readonly ActorAvatarSyncService _avatarSyncService;
 
-    public ActorsController(ActorService actorService, ScrapeService scrapeService)
+    public ActorsController(ActorService actorService, ScrapeService scrapeService, ActorAvatarSyncService avatarSyncService)
     {
         _actorService = actorService;
         _scrapeService = scrapeService;
+        _avatarSyncService = avatarSyncService;
     }
 
     [HttpGet]
@@ -78,6 +80,26 @@ public class ActorsController : ControllerBase
     {
         await _scrapeService.ScrapeActorInfoAsync();
         return Ok(new { message = "Scrape completed" });
+    }
+
+    [HttpPost("sync-avatars")]
+    public async Task<ActionResult<ActorAvatarSyncResult>> SyncAvatars(CancellationToken ct)
+    {
+        try
+        {
+            var result = await _avatarSyncService.SyncAsync(ct);
+            if (result.Error != null)
+                return BadRequest(new { error = result.Error });
+            return Ok(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return StatusCode(499, new { error = "Request canceled" });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message });
+        }
     }
 }
 

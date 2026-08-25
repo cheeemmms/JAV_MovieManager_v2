@@ -26,6 +26,7 @@ builder.Services.AddScoped<FileScannerService>();
 builder.Services.AddScoped<ActorService>();
 builder.Services.AddScoped<MovieService>();
 builder.Services.AddScoped<ScrapeService>();
+builder.Services.AddScoped<ActorAvatarSyncService>();
 builder.Services.AddScoped<StatsService>();
 builder.Services.AddScoped<WatchedMovieService>();
 builder.Services.AddScoped<StreamService>();

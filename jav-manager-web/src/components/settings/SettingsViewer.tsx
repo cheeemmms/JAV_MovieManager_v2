@@ -4,13 +4,13 @@ import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { ScanLine, Save, Loader2, AlertTriangle, RefreshCw, Copy, X, Shield, Wifi, Globe, Key, Trash2, FolderOpen, Image, Calendar, Users, RotateCcw, PlayCircle } from "lucide-react"
+import { ScanLine, Save, Loader2, AlertTriangle, RefreshCw, Copy, X, Shield, Wifi, Globe, Key, Trash2, FolderOpen, Image, Calendar, Users, RotateCcw, PlayCircle, Download, Info } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Separator } from "@/components/ui/separator"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { useSettings, useSaveSettings, useTriggerScan } from "@/services/settingsService"
+import { useSettings, useSaveSettings, useTriggerScan, useSyncActorAvatars, type ActorAvatarSyncResult } from "@/services/settingsService"
 import {
   getAuthStatus,
   setPasswordViaSettings,
@@ -36,6 +36,8 @@ export function SettingsViewer() {
   const { data: settings, isLoading, isError, error, refetch } = useSettings()
   const saveMutation = useSaveSettings()
   const scanMutation = useTriggerScan()
+  const avatarSyncMutation = useSyncActorAvatars()
+  const [avatarSyncResult, setAvatarSyncResult] = useState<ActorAvatarSyncResult | null>(null)
   const [loadingTimedOut, setLoadingTimedOut] = useState(false)
   const loadingStartRef = useRef(0)
   const hasInitRef = useRef(false)
@@ -117,6 +119,23 @@ export function SettingsViewer() {
       toast.success(`Scan complete: ${result.scanned} movies found (${result.total} total)`)
     } catch {
       toast.error("Scan failed. Check the directory path and try again.")
+    }
+  }
+
+  const handleSyncAvatars = async () => {
+    try {
+      const result = await avatarSyncMutation.mutateAsync()
+      setAvatarSyncResult(result)
+      if (result.error) {
+        toast.error(`Avatar sync failed: ${result.error}`)
+      } else {
+        toast.success(
+          `Avatars updated — added ${result.downloaded}, unchanged ${result.unchanged}, removed ${result.deleted}, not matched ${result.notMatched}` +
+          (result.errors > 0 ? ` (${result.errors} errors)` : "")
+        )
+      }
+    } catch {
+      toast.error("Avatar sync failed. Check the Actor Photo Directory and network connection.")
     }
   }
 
@@ -219,6 +238,53 @@ export function SettingsViewer() {
                   <p className="text-xs text-muted-foreground">
                     Directory containing actor photos named as ActorName.jpg
                   </p>
+                </div>
+
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center gap-2">
+                    <Image className="h-4 w-4" />
+                    <h3 className="text-sm font-semibold">Auto-maintain Actor Photos</h3>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Download missing avatars and remove photos for actors no longer in your
+                    library, from the community gfriends repository. For local use only.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleSyncAvatars}
+                    disabled={avatarSyncMutation.isPending}
+                    className="flex items-center gap-2"
+                  >
+                    {avatarSyncMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Updating…
+                      </>
+                    ) : (
+                      <>
+                        <Download className="h-4 w-4" />
+                        Update Avatars
+                      </>
+                    )}
+                  </Button>
+                  {avatarSyncResult && !avatarSyncResult.error && (
+                    <p className="text-xs text-muted-foreground">
+                      Added {avatarSyncResult.downloaded} · Unchanged {avatarSyncResult.unchanged} ·
+                      Removed {avatarSyncResult.deleted} · Not matched {avatarSyncResult.notMatched}
+                      {avatarSyncResult.errors > 0 && ` · Errors ${avatarSyncResult.errors}`}
+                      {avatarSyncResult.notMatchedList.length > 0 && (
+                        <>
+                          <br />
+                          <span className="inline-flex items-center gap-1">
+                            <Info className="h-3 w-3" />
+                            Not matched: {avatarSyncResult.notMatchedList.slice(0, 10).join(", ")}
+                            {avatarSyncResult.notMatchedList.length > 10 && "…"}
+                          </span>
+                        </>
+                      )}
+                    </p>
+                  )}
                 </div>
 
                 <Separator />

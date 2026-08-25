@@ -49,3 +49,29 @@ export function useGetSetting(key: string) {
     enabled: !!key,
   })
 }
+
+export interface ActorAvatarSyncResult {
+  totalActors: number
+  downloaded: number
+  updated: number
+  unchanged: number
+  notMatched: number
+  deleted: number
+  errors: number
+  notMatchedList: string[]
+  error: string | null
+  elapsedSeconds: number
+}
+
+export function useSyncActorAvatars() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      fetchJson<ActorAvatarSyncResult>("/actors/sync-avatars", {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["settings"] })
+    },
+  })
+}
