@@ -37,7 +37,7 @@ public class RateLimitMiddleware
             context.Response.StatusCode = 429;
             context.Response.ContentType = "application/json";
             await context.Response.WriteAsync(
-                $"{{\"error\":\"Too many attempts\",\"retryAfter\":{remaining}}}");
+                $"{{\"error\":\"尝试次数过多\",\"retryAfter\":{remaining}}}");
             return;
         }
 

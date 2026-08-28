@@ -53,7 +53,7 @@ public class ActorAvatarSyncService
             if (!settings.TryGetValue("ActorPhotoDirectory", out var photoDir) ||
                 string.IsNullOrWhiteSpace(photoDir))
             {
-                result.Error = "ActorPhotoDirectory is not configured. Set it in Settings first.";
+                result.Error = "尚未配置演员照片目录，请先在设置中填写。";
                 result.FinishedAt = DateTime.Now;
                 return result;
             }

@@ -21,7 +21,7 @@ import {
 } from "@/services/authService"
 
 const settingsSchema = z.object({
-  movieDirectory: z.string().min(1, "Movie directory is required"),
+  movieDirectory: z.string().min(1, "请填写影片目录"),
   actorPhotoDirectory: z.string().optional(),
   dateRange: z.number().min(-1),
   scrapeActorInfo: z.boolean(),
@@ -101,9 +101,9 @@ export function SettingsViewer() {
         ScanNoMetadataMovies: String(data.scanNoMetadataMovies),
       })
       reset(data)
-      toast.success("Settings saved successfully")
+      toast.success("设置已保存")
     } catch {
-      toast.error("Failed to save settings")
+      toast.error("设置保存失败")
     }
   }
 
@@ -116,9 +116,9 @@ export function SettingsViewer() {
         scrapeActorInfo: data.scrapeActorInfo,
         forceUpdate: data.forceUpdate,
       })
-      toast.success(`Scan complete: ${result.scanned} movies found (${result.total} total)`)
+      toast.success(`扫描完成：发现 ${result.scanned} 部（共 ${result.total} 部）`)
     } catch {
-      toast.error("Scan failed. Check the directory path and try again.")
+      toast.error("扫描失败，请检查目录路径后重试")
     }
   }
 
@@ -127,15 +127,15 @@ export function SettingsViewer() {
       const result = await avatarSyncMutation.mutateAsync()
       setAvatarSyncResult(result)
       if (result.error) {
-        toast.error(`Avatar sync failed: ${result.error}`)
+        toast.error(`头像同步失败：${result.error}`)
       } else {
         toast.success(
-          `Avatars updated — added ${result.downloaded}, unchanged ${result.unchanged}, removed ${result.deleted}, not matched ${result.notMatched}` +
-          (result.errors > 0 ? ` (${result.errors} errors)` : "")
+          `头像已更新 — 新增 ${result.downloaded}，未变化 ${result.unchanged}，移除 ${result.deleted}，未匹配 ${result.notMatched}` +
+          (result.errors > 0 ? `（${result.errors} 个错误）` : "")
         )
       }
     } catch {
-      toast.error("Avatar sync failed. Check the Actor Photo Directory and network connection.")
+      toast.error("头像同步失败，请检查演员照片目录与网络连接")
     }
   }
 
@@ -154,10 +154,10 @@ export function SettingsViewer() {
       <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="flex flex-col items-center justify-center py-20 gap-4">
           <AlertTriangle className="h-8 w-8 text-amber-500" />
-          <p className="text-muted-foreground">Loading is taking longer than expected</p>
+          <p className="text-muted-foreground">加载时间比预期长</p>
           <Button variant="outline" onClick={() => { setLoadingTimedOut(false); refetch(); }}>
             <RefreshCw className="mr-2 h-4 w-4" />
-            Retry
+            重试
           </Button>
         </div>
       </div>
@@ -170,11 +170,11 @@ export function SettingsViewer() {
         <div className="flex flex-col items-center justify-center py-20 gap-4">
           <AlertTriangle className="h-8 w-8 text-destructive" />
           <p className="text-muted-foreground">
-            {error instanceof Error ? error.message : "Failed to load settings"}
+            {error instanceof Error ? error.message : "设置加载失败"}
           </p>
           <Button variant="outline" onClick={() => refetch()}>
             <RefreshCw className="mr-2 h-4 w-4" />
-            Retry
+            重试
           </Button>
         </div>
       </div>
@@ -184,10 +184,10 @@ export function SettingsViewer() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="mb-8">
-        <span className="text-eyebrow">Configuration</span>
-        <h1 className="mt-1 text-2xl font-bold">Settings</h1>
+        <span className="text-eyebrow">配置</span>
+        <h1 className="mt-1 text-2xl font-bold">设置</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Configure your movie library and scanning options
+          配置影片库与扫描选项
         </p>
       </div>
 
@@ -197,10 +197,10 @@ export function SettingsViewer() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <FolderOpen className="h-5 w-5" />
-                Movie Library
+                影片库
               </CardTitle>
               <CardDescription>
-                Configure your movie and actor photo directories
+                配置影片目录与演员照片目录
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -208,11 +208,11 @@ export function SettingsViewer() {
                 <div className="space-y-3">
                   <label htmlFor="movieDirectory" className="text-sm font-medium flex items-center gap-2">
                     <FolderOpen className="h-4 w-4" />
-                    Movie Directory
+                    影片目录
                   </label>
                   <Input
                     id="movieDirectory"
-                    placeholder="e.g. D:\Movies\JAV"
+                    placeholder="例如 D:\Movies\JAV"
                     className="h-11"
                     {...register("movieDirectory")}
                   />
@@ -220,34 +220,33 @@ export function SettingsViewer() {
                     <p className="text-sm text-destructive">{errors.movieDirectory.message}</p>
                   )}
                   <p className="text-xs text-muted-foreground">
-                    The root directory containing your movie folders with .nfo metadata files
+                    包含 .nfo 元数据影片文件夹的根目录
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <label htmlFor="actorPhotoDirectory" className="text-sm font-medium flex items-center gap-2">
                     <Image className="h-4 w-4" />
-                    Actor Photo Directory
+                    演员照片目录
                   </label>
                   <Input
                     id="actorPhotoDirectory"
-                    placeholder="e.g. D:\Photos\Actors"
+                    placeholder="例如 D:\Photos\Actors"
                     className="h-11"
                     {...register("actorPhotoDirectory")}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Directory containing actor photos named as ActorName.jpg
+                    存放以「演员名.jpg」命名的演员照片的目录
                   </p>
                 </div>
 
                 <div className="space-y-3 pt-1">
                   <div className="flex items-center gap-2">
                     <Image className="h-4 w-4" />
-                    <h3 className="text-sm font-semibold">Auto-maintain Actor Photos</h3>
+                    <h3 className="text-sm font-semibold">自动维护演员头像</h3>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Download missing avatars and remove photos for actors no longer in your
-                    library, from the community gfriends repository. For local use only.
+                    从社区 gfriends 仓库下载缺失的头像，并清理已不在片库中的演员照片。仅供本地使用。
                   </p>
                   <Button
                     type="button"
@@ -259,26 +258,26 @@ export function SettingsViewer() {
                     {avatarSyncMutation.isPending ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        Updating…
+                        更新中…
                       </>
                     ) : (
                       <>
                         <Download className="h-4 w-4" />
-                        Update Avatars
+                        更新头像
                       </>
                     )}
                   </Button>
                   {avatarSyncResult && !avatarSyncResult.error && (
                     <p className="text-xs text-muted-foreground">
-                      Added {avatarSyncResult.downloaded} · Unchanged {avatarSyncResult.unchanged} ·
-                      Removed {avatarSyncResult.deleted} · Not matched {avatarSyncResult.notMatched}
-                      {avatarSyncResult.errors > 0 && ` · Errors ${avatarSyncResult.errors}`}
+                      新增 {avatarSyncResult.downloaded} · 未变化 {avatarSyncResult.unchanged} ·
+                      移除 {avatarSyncResult.deleted} · 未匹配 {avatarSyncResult.notMatched}
+                      {avatarSyncResult.errors > 0 && ` · 错误 ${avatarSyncResult.errors}`}
                       {avatarSyncResult.notMatchedList.length > 0 && (
                         <>
                           <br />
                           <span className="inline-flex items-center gap-1">
                             <Info className="h-3 w-3" />
-                            Not matched: {avatarSyncResult.notMatchedList.slice(0, 10).join(", ")}
+                            未匹配：{avatarSyncResult.notMatchedList.slice(0, 10).join("、")}
                             {avatarSyncResult.notMatchedList.length > 10 && "…"}
                           </span>
                         </>
@@ -293,13 +292,13 @@ export function SettingsViewer() {
                   <div>
                     <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
                       <Calendar className="h-4 w-4" />
-                      Scan Options
+                      扫描选项
                     </h3>
 
                     <div className="space-y-3">
                       <div className="space-y-2">
                         <label htmlFor="dateRange" className="text-sm font-medium">
-                          Date Range Filter
+                          时间范围筛选
                         </label>
                         <Controller
                           name="dateRange"
@@ -311,16 +310,16 @@ export function SettingsViewer() {
                               value={field.value}
                               onChange={(e) => field.onChange(Number(e.target.value))}
                             >
-                              <option value={-1}>All time</option>
-                              <option value={1}>Today</option>
-                              <option value={7}>Last 7 days</option>
-                              <option value={30}>Last 30 days</option>
-                              <option value={90}>Last 90 days</option>
+                              <option value={-1}>全部时间</option>
+                              <option value={1}>今天</option>
+                              <option value={7}>近 7 天</option>
+                              <option value={30}>近 30 天</option>
+                              <option value={90}>近 90 天</option>
                             </select>
                           )}
                         />
                         <p className="text-xs text-muted-foreground">
-                          Only scan movie files modified within this time range
+                          仅扫描该时间范围内修改过的影片文件
                         </p>
                       </div>
 
@@ -340,7 +339,7 @@ export function SettingsViewer() {
                           <label htmlFor="scrapeActorInfo" className="text-sm font-medium cursor-pointer">
                             <span className="flex items-center gap-1">
                               <Users className="h-3 w-3" />
-                              Scrape actor info
+                              刮削演员信息
                             </span>
                           </label>
                         </div>
@@ -360,7 +359,7 @@ export function SettingsViewer() {
                           <label htmlFor="forceUpdate" className="text-sm font-medium cursor-pointer">
                             <span className="flex items-center gap-1">
                               <RotateCcw className="h-3 w-3" />
-                              Force update
+                              强制更新
                             </span>
                           </label>
                         </div>
@@ -393,7 +392,7 @@ export function SettingsViewer() {
                   <div className="space-y-3">
                     <h3 className="text-sm font-semibold flex items-center gap-2">
                       <PlayCircle className="h-4 w-4" />
-                      Playback
+                      播放
                     </h3>
                     <div className="flex items-center gap-2">
                       <Controller
@@ -408,12 +407,12 @@ export function SettingsViewer() {
                         )}
                       />
                       <label htmlFor="previewGenerationEnabled" className="text-sm font-medium cursor-pointer">
-                        Generate timeline preview thumbnails
+                        生成进度条预览缩略图
                       </label>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Automatically generate hover preview thumbnails when playing a video.
-                      Disable to reduce CPU usage on slower machines.
+                      播放视频时自动生成悬停预览缩略图。
+                      配置较低的机器可关闭以降低 CPU 占用。
                     </p>
                   </div>
                 </div>
@@ -429,12 +428,12 @@ export function SettingsViewer() {
                     {scanMutation.isPending ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        Scanning...
+                        扫描中...
                       </>
                     ) : (
                       <>
                         <ScanLine className="h-4 w-4" />
-                        Start Scan
+                        开始扫描
                       </>
                     )}
                   </Button>
@@ -448,12 +447,12 @@ export function SettingsViewer() {
                     {saveMutation.isPending ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        Saving...
+                        保存中...
                       </>
                     ) : (
                       <>
                         <Save className="h-4 w-4" />
-                        Save Settings
+                        保存设置
                       </>
                     )}
                   </Button>
@@ -468,10 +467,10 @@ export function SettingsViewer() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Key className="h-5 w-5" />
-                Remote Access
+                远程访问
               </CardTitle>
               <CardDescription>
-                Access your library from other devices
+                从其他设备访问片库
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -509,22 +508,22 @@ function RemoteAccessPanel() {
 
   const handleSetPassword = async () => {
     if (password.length < 4) {
-      toast.error("Password must be at least 4 characters")
+      toast.error("密码至少 4 位")
       return
     }
     if (password !== passwordConfirm) {
-      toast.error("Passwords do not match")
+      toast.error("两次输入的密码不一致")
       return
     }
     setPasswordSaving(true)
     try {
       await setPasswordViaSettings(password)
-      toast.success("Password updated. All sessions revoked.")
+      toast.success("密码已更新，所有会话已注销")
       setPassword("")
       setPasswordConfirm("")
       qc.invalidateQueries({ queryKey: ["auth", "status"] })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to set password")
+      toast.error(err instanceof Error ? err.message : "密码设置失败")
     } finally {
       setPasswordSaving(false)
     }
@@ -533,29 +532,29 @@ function RemoteAccessPanel() {
   const handleRevokeSession = async (id: number) => {
     try {
       await revokeSession(id)
-      toast.success("Session revoked")
+      toast.success("会话已注销")
       qc.invalidateQueries({ queryKey: ["settings", "sessions"] })
       qc.invalidateQueries({ queryKey: ["auth", "status"] })
     } catch {
-      toast.error("Failed to revoke session")
+      toast.error("会话注销失败")
     }
   }
 
   const handleRevokeAll = async () => {
     try {
       await revokeAllSessions()
-      toast.success("All sessions revoked")
+      toast.success("所有会话已注销")
       qc.invalidateQueries({ queryKey: ["settings", "sessions"] })
       qc.invalidateQueries({ queryKey: ["auth", "status"] })
     } catch {
-      toast.error("Failed to revoke sessions")
+      toast.error("会话注销失败")
     }
   }
 
   const handleCopyIp = (ip: string) => {
     navigator.clipboard.writeText(ip)
     setCopiedIp(ip)
-    toast.success("IP copied to clipboard")
+    toast.success("地址已复制到剪贴板")
     setTimeout(() => setCopiedIp(""), 2000)
   }
 
@@ -563,7 +562,7 @@ function RemoteAccessPanel() {
     return (
       <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Loading remote access info...
+        正在加载远程访问信息...
       </div>
     )
   }
@@ -573,17 +572,17 @@ function RemoteAccessPanel() {
       <div className="space-y-3">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Key className="h-4 w-4" />
-          Access Password
+          访问密码
         </h3>
         <p className="text-xs text-muted-foreground">
           {authStatus?.hasPassword
-            ? "Password is set. Change it below (will revoke all sessions)."
-            : "No password set. Set one to enable remote access."}
+            ? "已设置密码，可在下方修改（将注销所有会话）。"
+            : "尚未设置密码，设置一个即可启用远程访问。"}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <Input
             type="password"
-            placeholder="Password (min 4 chars)"
+            placeholder="密码（至少 4 位）"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             disabled={passwordSaving}
@@ -591,7 +590,7 @@ function RemoteAccessPanel() {
           />
           <Input
             type="password"
-            placeholder="Confirm password"
+            placeholder="确认密码"
             value={passwordConfirm}
             onChange={(e) => setPasswordConfirm(e.target.value)}
             disabled={passwordSaving}
@@ -606,9 +605,9 @@ function RemoteAccessPanel() {
           className="w-full sm:w-auto"
         >
           {passwordSaving ? (
-            <><Loader2 className="mr-2 h-3 w-3 animate-spin" />Saving...</>
+            <><Loader2 className="mr-2 h-3 w-3 animate-spin" />保存中...</>
           ) : (
-            <>{authStatus?.hasPassword ? "Update Password" : "Set Password"}</>
+            <>{authStatus?.hasPassword ? "修改密码" : "设置密码"}</>
           )}
         </Button>
       </div>
@@ -618,7 +617,7 @@ function RemoteAccessPanel() {
       <div className="space-y-3">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Wifi className="h-4 w-4" />
-          Network Information
+          网络信息
         </h3>
         {networkInfo?.localIPs && networkInfo.localIPs.length > 0 ? (
           <div className="space-y-2">
@@ -638,12 +637,12 @@ function RemoteAccessPanel() {
               </div>
             ))}
             <p className="text-xs text-muted-foreground">
-              Open these URLs on your phone browser. Accept the certificate warning on first visit.
+              在手机浏览器中打开这些地址，首次访问时请接受证书警告。
             </p>
           </div>
         ) : (
           <p className="text-xs text-muted-foreground">
-            No active network interfaces detected. Check your network connection.
+            未检测到活动的网络接口，请检查网络连接。
           </p>
         )}
       </div>
@@ -655,11 +654,11 @@ function RemoteAccessPanel() {
             <Globe className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-destructive">
-                Public Internet Exposure Detected
+                检测到公网暴露
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Port {networkInfo.port} appears reachable from the public internet.
-                This is a security risk. Check your router port forwarding settings.
+                端口 {networkInfo.port} 似乎可从公网访问，存在安全风险。
+                请检查路由器的端口转发设置。
               </p>
             </div>
           </div>
@@ -671,7 +670,7 @@ function RemoteAccessPanel() {
       <div className="space-y-3">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Shield className="h-4 w-4" />
-          Active Sessions
+          活动会话
           {authStatus?.activeSessions != null && (
             <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
               {authStatus.activeSessions}
@@ -682,7 +681,7 @@ function RemoteAccessPanel() {
         {sessionsLoading ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading sessions...
+            正在加载会话...
           </div>
         ) : sessions && sessions.length > 0 ? (
           <div className="space-y-2">
@@ -694,10 +693,10 @@ function RemoteAccessPanel() {
                 <div className="space-y-0.5 min-w-0">
                   <p className="text-sm font-medium truncate">{s.deviceType}</p>
                   <p className="text-xs text-muted-foreground">
-                    Last active: {new Date(s.lastActiveAt).toLocaleString()}
+                    最近活动：{new Date(s.lastActiveAt).toLocaleString()}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Expires: {new Date(s.expiresAt).toLocaleDateString()}
+                    过期时间：{new Date(s.expiresAt).toLocaleDateString()}
                   </p>
                 </div>
                 <Button
@@ -717,11 +716,11 @@ function RemoteAccessPanel() {
               onClick={handleRevokeAll}
             >
               <Trash2 className="mr-2 h-3 w-3" />
-              Revoke All Sessions
+              注销所有会话
             </Button>
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">No active sessions</p>
+          <p className="text-xs text-muted-foreground">暂无活动会话</p>
         )}
       </div>
 
@@ -729,9 +728,9 @@ function RemoteAccessPanel() {
 
       <div className="rounded-[var(--radius)] border bg-muted/30 p-4">
         <p className="text-xs text-muted-foreground">
-          <strong>Certificate Warning:</strong> The browser will show a security warning
-          because the HTTPS certificate is self-signed. On your phone, tap
-          "Advanced" then "Proceed" to continue. This is safe on your home network.
+          <strong>证书警告：</strong>由于 HTTPS 证书为自签名，浏览器会显示安全警告。
+          在手机上点击「高级」后选择「继续」即可。
+          在家庭网络环境下这是安全的。
         </p>
       </div>
     </div>

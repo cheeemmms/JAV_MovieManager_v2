@@ -48,7 +48,7 @@ export function LoginPage() {
       navigate("/", { replace: true })
     } catch (err) {
       const msg = err instanceof Error ? err.message : "登录失败"
-      if (msg.includes("Too many attempts")) {
+      if (msg.includes("尝试次数过多")) {
         const match = msg.match(/retryAfter["']?\s*:\s*(\d+)/i)
         const seconds = match ? parseInt(match[1]) : 900
         setLockUntil(Date.now() + seconds * 1000)

@@ -22,13 +22,13 @@ public class AuthController : ControllerBase
     public async Task<ActionResult> SetPassword([FromBody] SetPasswordRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 4)
-            return BadRequest(new { error = "Password must be at least 4 characters" });
+            return BadRequest(new { error = "密码至少 4 位" });
 
         var existing = await _context.UserSettings
             .FirstOrDefaultAsync(s => s.Key == "AccessPassword");
 
         if (existing != null)
-            return BadRequest(new { error = "Password already configured. Use change-password instead." });
+            return BadRequest(new { error = "密码已设置，请使用修改密码接口。" });
 
         var salt = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         var hash = HashPassword(request.Password, salt);
@@ -46,20 +46,20 @@ public class AuthController : ControllerBase
     public async Task<ActionResult> Login([FromBody] LoginRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Password))
-            return BadRequest(new { error = "Password is required" });
+            return BadRequest(new { error = "请输入密码" });
 
         var storedPassword = await _context.UserSettings
             .FirstOrDefaultAsync(s => s.Key == "AccessPassword");
 
         if (storedPassword == null)
-            return BadRequest(new { error = "Password not configured" });
+            return BadRequest(new { error = "尚未设置密码" });
 
         var parts = storedPassword.Value.Split(':', 2);
         if (parts.Length != 2)
-            return StatusCode(500, new { error = "Invalid password storage format" });
+            return StatusCode(500, new { error = "密码存储格式异常" });
 
         if (HashPassword(request.Password, parts[0]) != parts[1])
-            return Unauthorized(new { error = "Invalid password" });
+            return Unauthorized(new { error = "密码错误" });
 
         var rawToken = Guid.NewGuid().ToString("N");
         var tokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken)));
@@ -82,20 +82,20 @@ public class AuthController : ControllerBase
     public async Task<ActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 4)
-            return BadRequest(new { error = "New password must be at least 4 characters" });
+            return BadRequest(new { error = "新密码至少 4 位" });
 
         var storedPassword = await _context.UserSettings
             .FirstOrDefaultAsync(s => s.Key == "AccessPassword");
 
         if (storedPassword == null)
-            return BadRequest(new { error = "Password not configured" });
+            return BadRequest(new { error = "尚未设置密码" });
 
         var parts = storedPassword.Value.Split(':', 2);
         if (parts.Length != 2)
-            return StatusCode(500, new { error = "Invalid password storage format" });
+            return StatusCode(500, new { error = "密码存储格式异常" });
 
         if (HashPassword(request.OldPassword, parts[0]) != parts[1])
-            return Unauthorized(new { error = "Invalid current password" });
+            return Unauthorized(new { error = "当前密码错误" });
 
         var salt = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         var hash = HashPassword(request.NewPassword, salt);

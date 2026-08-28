@@ -43,9 +43,9 @@ public partial class MainWindow : Window
         };
 
         var menu = new ContextMenuStrip();
-        menu.Items.Add("Open Web", null, (_, _) => OpenBrowser());
+        menu.Items.Add("打开网页", null, (_, _) => OpenBrowser());
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Exit", null, (_, _) => Shutdown());
+        menu.Items.Add("退出", null, (_, _) => Shutdown());
 
         _notifyIcon.ContextMenuStrip = menu;
         _notifyIcon.DoubleClick += (_, _) => OpenBrowser();
@@ -56,7 +56,7 @@ public partial class MainWindow : Window
         var (executable, workingDir, arguments) = FindApiExecutable();
         if (executable == null)
         {
-            ShowError("Cannot find API project. Please ensure jav-manager-api is built.");
+            ShowError("找不到 API 程序，请先编译 jav-manager-api。");
             return;
         }
 
@@ -96,7 +96,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            ShowError($"Failed to start API: {ex.Message}");
+            ShowError($"启动 API 失败：{ex.Message}");
         }
     }
 
@@ -125,7 +125,7 @@ public partial class MainWindow : Window
 
         Dispatcher.Invoke(() =>
         {
-            ShowError("API process stopped unexpectedly. The application will exit.");
+            ShowError("API 进程意外退出，程序即将关闭。");
             Shutdown();
         });
     }
