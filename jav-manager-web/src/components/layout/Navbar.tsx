@@ -20,9 +20,9 @@ const themeIcons: Record<Theme, typeof Sun> = {
 }
 
 const themeLabels: Record<Theme, string> = {
-  light: "Light",
-  dark: "Dark",
-  system: "System",
+  light: "浅色",
+  dark: "深色",
+  system: "跟随系统",
 }
 
 export function Navbar() {
@@ -55,16 +55,16 @@ export function Navbar() {
         </Link>
         <div className="hidden md:flex items-center gap-2">
           <Button variant="ghost" asChild>
-            <Link to="/">Movies</Link>
+            <Link to="/">影片</Link>
           </Button>
           <Button variant="ghost" asChild>
-            <Link to="/actors">Actors</Link>
+            <Link to="/actors">演员</Link>
           </Button>
           <Button variant="ghost" asChild>
-            <Link to="/dashboard">Dashboard</Link>
+            <Link to="/dashboard">统计</Link>
           </Button>
           <Button variant="ghost" asChild>
-            <Link to="/settings">Settings</Link>
+            <Link to="/settings">设置</Link>
           </Button>
         </div>
         <div className="md:hidden">
@@ -76,16 +76,16 @@ export function Navbar() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               <DropdownMenuItem onClick={() => navigate("/")}>
-                Movies
+                影片
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate("/actors")}>
-                Actors
+                演员
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate("/dashboard")}>
-                Dashboard
+                统计
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate("/settings")}>
-                Settings
+                设置
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -100,13 +100,13 @@ export function Navbar() {
             onClick={openSearch}
           >
             <Search className="h-4 w-4" />
-            <span className="hidden md:inline">Search movies...</span>
+            <span className="hidden md:inline">搜索影片...</span>
             <kbd className="hidden md:inline ml-auto rounded-full border bg-muted px-1.5 text-xs">/</kbd>
           </Button>
-          <Button variant="ghost" size="icon" className="h-[44px] w-[44px]" title="Shuffle" onClick={handleShuffle}>
+          <Button variant="ghost" size="icon" className="h-[44px] w-[44px]" title="随机播放" onClick={handleShuffle}>
             <Shuffle className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-[44px] w-[44px]" title="Filters" onClick={openFilter}>
+          <Button variant="ghost" size="icon" className="h-[44px] w-[44px]" title="筛选" onClick={openFilter}>
             <SlidersHorizontal className="h-4 w-4" />
           </Button>
           <DropdownMenu>

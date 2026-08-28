@@ -47,12 +47,12 @@ export function LoginPage() {
       await login(password)
       navigate("/", { replace: true })
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Login failed"
+      const msg = err instanceof Error ? err.message : "登录失败"
       if (msg.includes("Too many attempts")) {
         const match = msg.match(/retryAfter["']?\s*:\s*(\d+)/i)
         const seconds = match ? parseInt(match[1]) : 900
         setLockUntil(Date.now() + seconds * 1000)
-        setError(`Too many attempts. Try again in ${Math.ceil(seconds / 60)} minutes.`)
+        setError(`尝试次数过多，请 ${Math.ceil(seconds / 60)} 分钟后重试。`)
       } else {
         setError(msg)
       }
@@ -70,7 +70,7 @@ export function LoginPage() {
           </div>
           <CardTitle className="text-xl">JAV Manager</CardTitle>
           <CardDescription>
-            Enter your access password to continue
+            请输入访问密码以继续
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -78,7 +78,7 @@ export function LoginPage() {
             <div className="space-y-2">
               <Input
                 type="password"
-                placeholder="Password"
+                placeholder="密码"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoFocus
@@ -97,18 +97,18 @@ export function LoginPage() {
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Signing in...
+                  登录中...
                 </>
               ) : lockSec > 0 ? (
-                `Locked (${lockSec}s)`
+                `已锁定（${lockSec} 秒）`
               ) : (
-                "Sign In"
+                "登录"
               )}
             </Button>
           </form>
 
           <p className="mt-4 text-center text-xs text-muted-foreground">
-            Home network access only
+            仅限家庭网络访问
           </p>
         </CardContent>
       </Card>

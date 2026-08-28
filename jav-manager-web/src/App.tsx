@@ -39,15 +39,15 @@ class ErrorBoundary extends Component<
       return (
         <div className="min-h-screen flex items-center justify-center bg-background px-4">
           <div className="text-center space-y-4 max-w-md">
-            <h1 className="text-xl font-bold text-destructive">Something went wrong</h1>
+            <h1 className="text-xl font-bold text-destructive">出错了</h1>
             <p className="text-sm text-muted-foreground break-all">
-              {this.state.error?.message || "Unknown error"}
+              {this.state.error?.message || "未知错误"}
             </p>
             <button
               className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground"
               onClick={() => window.location.reload()}
             >
-              Reload Page
+              重新加载页面
             </button>
           </div>
         </div>
