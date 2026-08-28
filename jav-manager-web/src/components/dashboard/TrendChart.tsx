@@ -9,9 +9,9 @@ export function TrendChart({ stats }: TrendChartProps) {
   if (stats.trend.length === 0) {
     return (
       <div className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md">
-        <h3 className="text-eyebrow mb-3">Activity</h3>
+        <h3 className="text-eyebrow mb-3">活跃度</h3>
         <div className="flex h-[240px] items-center justify-center text-sm text-muted-foreground">
-          No play data yet
+          暂无播放数据
         </div>
       </div>
     )
@@ -19,7 +19,7 @@ export function TrendChart({ stats }: TrendChartProps) {
 
   return (
     <div className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md">
-      <h3 className="mb-3 text-sm font-semibold">Daily Plays (30d)</h3>
+      <h3 className="mb-3 text-sm font-semibold">近 30 天每日播放</h3>
       <ResponsiveContainer width="100%" height={240}>
         <LineChart data={stats.trend} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
           <CartesianGrid strokeDasharray="3 3" className="stroke-border" />

@@ -11,7 +11,7 @@ export function Dashboard() {
   if (isLoading) {
     return (
       <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-6 md:py-8">
-        <div className="mb-6"><span className="text-eyebrow">Overview</span><h1 className="mt-1 text-2xl font-bold">Dashboard</h1></div>
+        <div className="mb-6"><span className="text-eyebrow">总览</span><h1 className="mt-1 text-2xl font-bold">统计</h1></div>
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -31,11 +31,11 @@ export function Dashboard() {
   if (isError || !stats) {
     return (
       <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-6 md:py-8">
-        <div className="mb-6"><span className="text-eyebrow">Overview</span><h1 className="mt-1 text-2xl font-bold">Dashboard</h1></div>
+        <div className="mb-6"><span className="text-eyebrow">总览</span><h1 className="mt-1 text-2xl font-bold">统计</h1></div>
         <div className="flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-lg font-medium text-destructive">Failed to load statistics</p>
+          <p className="text-lg font-medium text-destructive">统计数据加载失败</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Make sure the API server is running
+            请确认 API 服务正在运行
           </p>
         </div>
       </div>
@@ -44,7 +44,7 @@ export function Dashboard() {
 
   return (
     <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-6 md:py-8">
-      <div className="mb-6"><span className="text-eyebrow">Overview</span><h1 className="mt-1 text-2xl font-bold">Dashboard</h1></div>
+      <div className="mb-6"><span className="text-eyebrow">总览</span><h1 className="mt-1 text-2xl font-bold">统计</h1></div>
       <div className="space-y-4 md:space-y-6">
         <StatCards stats={stats} />
         <div className="grid gap-4 md:gap-6 lg:grid-cols-2">

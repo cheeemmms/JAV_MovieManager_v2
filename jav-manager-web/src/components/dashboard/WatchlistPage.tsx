@@ -6,9 +6,9 @@ import { useWatchlist } from "@/services/statsService"
 import type { WatchlistFilter } from "@/types/stats"
 
 const filterLabels: Record<WatchlistFilter, string> = {
-  all: "All",
-  inLibrary: "In Library",
-  deleted: "Removed",
+  all: "全部",
+  inLibrary: "在库",
+  deleted: "已删除",
 }
 
 type SortKey = "playCount" | "totalDurationSec"
@@ -18,8 +18,8 @@ function formatDuration(totalSec: number): string {
   if (totalSec <= 0) return "—"
   const h = Math.floor(totalSec / 3600)
   const m = Math.round((totalSec % 3600) / 60)
-  if (h > 0) return `${h}h ${m}m`
-  return `${m}m`
+  if (h > 0) return `${h} 小时 ${m} 分钟`
+  return `${m} 分钟`
 }
 
 function formatDate(iso: string): string {
@@ -58,7 +58,7 @@ export function WatchlistPage() {
     if (sorted.length === 0) return
     const rows = sorted.map((item) => ({
       番号: item.imdbId,
-      片名: item.title || "Unknown title",
+      片名: item.title || "未知片名",
       演员: item.actors.map((a) => a.name).join(", "),
       播放次数: item.playCount,
       累计时长_分钟: Math.round(item.totalDurationSec / 60),
@@ -98,15 +98,15 @@ export function WatchlistPage() {
           <button
             onClick={() => navigate("/dashboard")}
             className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            aria-label="Back to dashboard"
+            aria-label="返回统计面板"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div>
-            <span className="text-eyebrow">Archive</span>
+            <span className="text-eyebrow">归档</span>
             <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold">
               <History className="h-5 w-5 text-muted-foreground" />
-              Watched Movies
+              观看记录
             </h1>
           </div>
         </div>
@@ -118,7 +118,7 @@ export function WatchlistPage() {
             title="导出当前视图为 .xlsx"
           >
             <Download className="h-4 w-4" />
-            Export
+            导出
           </button>
           <div className="flex items-center gap-1 rounded-full bg-muted p-1">
             {(Object.keys(filterLabels) as WatchlistFilter[]).map((f) => (
@@ -145,10 +145,10 @@ export function WatchlistPage() {
           ))}
         </div>
       ) : isError ? (
-        <p className="py-16 text-center text-sm text-destructive">Failed to load watchlist</p>
+        <p className="py-16 text-center text-sm text-destructive">观看记录加载失败</p>
       ) : sorted.length === 0 ? (
         <p className="py-16 text-center text-sm text-muted-foreground">
-          {filter === "all" ? "No watched movies yet" : `No ${filterLabels[filter].toLowerCase()} movies`}
+          {filter === "all" ? "暂无观看记录" : filterLabels[filter] === "在库" ? "暂无在库影片" : "暂无已删除影片"}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-[var(--radius)] border bg-card shadow-md">
@@ -156,13 +156,13 @@ export function WatchlistPage() {
             <thead className="sticky top-0 z-10">
               <tr>
                 <th className="w-10 border border-border bg-muted/70 px-3 py-2 text-center text-xs font-semibold text-muted-foreground">#</th>
-                <th className="whitespace-nowrap border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">Code</th>
-                <th className="border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">Title</th>
-                <th className="border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">Actors</th>
-                <SortableTh label="Plays" k="playCount" />
-                <SortableTh label="Watch Time" k="totalDurationSec" />
-                <th className="whitespace-nowrap border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">First Watched</th>
-                <th className="whitespace-nowrap border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">Last Watched</th>
+                <th className="whitespace-nowrap border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">番号</th>
+                <th className="border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">片名</th>
+                <th className="border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">演员</th>
+                <SortableTh label="播放次数" k="playCount" />
+                <SortableTh label="观看时长" k="totalDurationSec" />
+                <th className="whitespace-nowrap border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">首次观看</th>
+                <th className="whitespace-nowrap border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">最后观看</th>
               </tr>
             </thead>
             <tbody>
@@ -189,7 +189,7 @@ export function WatchlistPage() {
                     </div>
                   </td>
                   <td className="max-w-[320px] truncate border border-border px-3 py-2" title={item.title}>
-                    {item.title || "Unknown title"}
+                    {item.title || "未知片名"}
                   </td>
                   <td className="max-w-[240px] truncate border border-border px-3 py-2 text-xs text-muted-foreground">
                     {item.actors.length > 0

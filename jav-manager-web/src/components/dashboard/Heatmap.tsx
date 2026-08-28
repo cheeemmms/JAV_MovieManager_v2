@@ -5,11 +5,11 @@ interface HeatmapProps {
   stats: StatsResponse
 }
 
-const DAY_LABELS = ["Mon", "", "Wed", "", "Fri", "", "Sun"]
+const DAY_LABELS = ["周一", "", "周三", "", "周五", "", "周日"]
 
 const MONTH_NAMES = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  "1月", "2月", "3月", "4月", "5月", "6月",
+  "7月", "8月", "9月", "10月", "11月", "12月",
 ]
 
 function getColor(count: number, max: number): string {
@@ -81,7 +81,7 @@ export function Heatmap({ stats }: HeatmapProps) {
     return (
       <div className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md">
         <div className="flex h-[160px] items-center justify-center text-sm text-muted-foreground">
-          No play data yet
+          暂无播放数据
         </div>
       </div>
     )
@@ -139,7 +139,7 @@ export function Heatmap({ stats }: HeatmapProps) {
               {cells.map((cell, i) => (
                 <div
                   key={i}
-                  title={`${cell.date}: ${cell.count} plays`}
+                  title={`${cell.date}：${cell.count} 次播放`}
                   className={`w-[12px] h-[12px] rounded-full ${getColor(cell.count, maxCount)}`}
                 />
               ))}
@@ -149,13 +149,13 @@ export function Heatmap({ stats }: HeatmapProps) {
       </div>
 
       <div className="mt-2 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
-        <span>Less</span>
+        <span>少</span>
         <div className="h-3 w-3 rounded-full bg-muted" />
         <div className="h-3 w-3 rounded-full bg-emerald-400/25" />
         <div className="h-3 w-3 rounded-full bg-emerald-400/50" />
         <div className="h-3 w-3 rounded-full bg-emerald-400/75" />
         <div className="h-3 w-3 rounded-full bg-emerald-400" />
-        <span>More</span>
+        <span>多</span>
       </div>
     </div>
   )

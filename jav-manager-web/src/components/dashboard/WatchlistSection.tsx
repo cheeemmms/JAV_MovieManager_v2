@@ -21,11 +21,11 @@ export function WatchlistSection() {
         <History className="h-5 w-5 text-primary" />
       </div>
       <div className="min-w-0 flex-1">
-        <h3 className="text-eyebrow">Watched Movies</h3>
+        <h3 className="text-eyebrow">观看记录</h3>
         <p className="mt-1 text-sm text-muted-foreground">
           {total > 0
-            ? `${total} titles watched · ${inLibrary} in library · ${total - inLibrary} removed`
-            : "Every movie you have ever played, kept forever"}
+            ? `已观看 ${total} 部 · 在库 ${inLibrary} 部 · 已删除 ${total - inLibrary} 部`
+            : "永久保存你看过的每一部影片"}
         </p>
       </div>
       <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />

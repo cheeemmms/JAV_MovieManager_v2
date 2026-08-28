@@ -31,10 +31,10 @@ export function TopChart({ stats }: TopChartProps) {
   }
 
   const tabLabels: Record<Tab, string> = {
-    movies: "Top Movies",
-    actors: "Top Actors",
-    genres: "Top Genres",
-    studios: "Top Studios",
+    movies: "热门影片",
+    actors: "热门演员",
+    genres: "热门类型",
+    studios: "热门片商",
   }
 
   const barColor: Record<Tab, string> = {
@@ -48,7 +48,7 @@ export function TopChart({ stats }: TopChartProps) {
 
   return (
     <div className="rounded-[var(--radius)] border bg-card p-4 text-card-foreground shadow-md">
-      <h3 className="text-eyebrow mb-3">Rankings</h3>
+      <h3 className="text-eyebrow mb-3">排行榜</h3>
       <div className="mb-3 flex items-center gap-1 rounded-full bg-muted p-1">
         {(Object.keys(tabLabels) as Tab[]).map((t) => (
           <button
@@ -66,7 +66,7 @@ export function TopChart({ stats }: TopChartProps) {
       </div>
       {data.length === 0 ? (
         <div className="flex h-[280px] items-center justify-center text-sm text-muted-foreground">
-          No data yet
+          暂无数据
         </div>
       ) : (
         <ResponsiveContainer width="100%" height={280}>

@@ -36,35 +36,35 @@ function AnimatedNumber({ value, suffix = "" }: { value: number; suffix?: string
 function formatDuration(seconds: number): string {
   const h = Math.floor(seconds / 3600)
   const m = Math.floor((seconds % 3600) / 60)
-  if (h > 0) return `${h}h ${m}m`
-  return `${m}m`
+  if (h > 0) return `${h} 小时 ${m} 分钟`
+  return `${m} 分钟`
 }
 
 export function StatCards({ stats }: StatCardsProps) {
   const cards = [
     {
-      label: "Total Movies",
+      label: "影片总数",
       value: stats.totalMovies,
       icon: Film,
       color: "text-[var(--brand-500)]",
       bg: "bg-[var(--brand-50)]",
     },
     {
-      label: "Total Plays",
+      label: "总播放次数",
       value: stats.totalPlays,
       icon: Play,
       color: "text-[var(--state-success)]",
       bg: "bg-[var(--state-success)]/10",
     },
     {
-      label: "Actors",
+      label: "演员数",
       value: stats.totalActors,
       icon: Users,
       color: "text-[var(--chart-4)]",
       bg: "bg-[var(--chart-4)]/10",
     },
     {
-      label: "Avg Rating",
+      label: "平均评分",
       icon: Star,
       color: "text-[#ff9500]",
       bg: "bg-[#ff9500]/10",
@@ -94,9 +94,9 @@ export function StatCards({ stats }: StatCardsProps) {
               <AnimatedNumber value={card.value as number} />
             )}
           </div>
-          {card.label === "Total Plays" && stats.totalPlayTime > 0 && (
+          {card.label === "总播放次数" && stats.totalPlayTime > 0 && (
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {formatDuration(stats.totalPlayTime)} total
+              总时长 {formatDuration(stats.totalPlayTime)}
             </p>
           )}
         </div>
