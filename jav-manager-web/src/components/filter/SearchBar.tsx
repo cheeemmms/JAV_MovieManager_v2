@@ -77,14 +77,14 @@ export function SearchBar({ externalOpen, onExternalOpenChange }: SearchBarProps
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
       <CommandInput
-        placeholder="Search movies by title or code..."
+        placeholder="按标题或番号搜索影片..."
         value={query}
         onValueChange={setQuery}
       />
       <CommandList>
-        <CommandEmpty>No results found</CommandEmpty>
+        <CommandEmpty>未找到结果</CommandEmpty>
         {results.length > 0 && (
-          <CommandGroup heading="Movies">
+          <CommandGroup heading="影片">
             {results.map((movie) => (
               <CommandItem
                 key={movie.imdbId}

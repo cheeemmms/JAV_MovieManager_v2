@@ -75,7 +75,7 @@ export function SavedFilters({ className }: SavedFiltersProps) {
   return (
     <div className={cn("space-y-2", className)}>
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium">Saved Filters</span>
+        <span className="text-sm font-medium">已保存的筛选</span>
         <Button
           variant="ghost"
           size="sm"
@@ -83,13 +83,13 @@ export function SavedFilters({ className }: SavedFiltersProps) {
           onClick={() => setSaveDialogOpen(true)}
         >
           <Save className="h-3 w-3" />
-          Save Current
+          保存当前
         </Button>
       </div>
 
       {savedFilters.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          No saved filters yet. Configure your filters and save them for quick access.
+          暂无已保存的筛选。配置好筛选条件后可保存，方便下次快速调用。
         </p>
       ) : (
         <div className="space-y-1">
@@ -122,24 +122,24 @@ export function SavedFilters({ className }: SavedFiltersProps) {
       <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Save Filter</DialogTitle>
+            <DialogTitle>保存筛选</DialogTitle>
             <DialogDescription>
-              Give your current filter configuration a name to quickly access it later.
+              为当前筛选配置起个名字，之后即可快速调用。
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 pt-4">
             <Input
-              placeholder="Filter name..."
+              placeholder="筛选名称..."
               value={saveName}
               onChange={(e) => setSaveName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSave()}
             />
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setSaveDialogOpen(false)}>
-                Cancel
+                取消
               </Button>
               <Button onClick={handleSave} disabled={!saveName.trim()}>
-                Save
+                保存
               </Button>
             </div>
           </div>

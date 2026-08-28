@@ -18,7 +18,7 @@ export function ActiveFiltersBar() {
     ...tags.map((t) => ({ key: "tags", label: t })),
     ...directors.map((d) => ({ key: "directors", label: d })),
     ...studios.map((s) => ({ key: "studios", label: s })),
-    ...cups.map((c) => ({ key: "cups", label: `${c} Cup` })),
+    ...cups.map((c) => ({ key: "cups", label: `${c} 罩杯` })),
   ]
 
   if (items.length === 0) return null

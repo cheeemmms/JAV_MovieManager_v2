@@ -61,7 +61,7 @@ export function MultiSelect({ label, options, selected, onChange }: MultiSelectP
         >
           <div className="flex flex-wrap gap-1">
             {selected.length === 0 && (
-              <span className="text-muted-foreground">Select {label.toLowerCase()}...</span>
+              <span className="text-muted-foreground">请选择{label}...</span>
             )}
             {selected.slice(0, 5).map((s) => (
               <span
@@ -80,7 +80,7 @@ export function MultiSelect({ label, options, selected, onChange }: MultiSelectP
             ))}
             {selected.length > 5 && (
               <span className="text-xs text-muted-foreground">
-                +{selected.length - 5} more
+                还有 {selected.length - 5} 项
               </span>
             )}
           </div>
@@ -95,7 +95,7 @@ export function MultiSelect({ label, options, selected, onChange }: MultiSelectP
               <input
                 ref={inputRef}
                 className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-                placeholder={`Search ${label.toLowerCase()}...`}
+                placeholder={`搜索${label}...`}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -103,7 +103,7 @@ export function MultiSelect({ label, options, selected, onChange }: MultiSelectP
             <div className="max-h-48 overflow-y-auto p-1">
               {filtered.length === 0 ? (
                 <p className="py-6 text-center text-sm text-muted-foreground">
-                  No results found
+                  未找到结果
                 </p>
               ) : (
                 filtered.map((option) => {

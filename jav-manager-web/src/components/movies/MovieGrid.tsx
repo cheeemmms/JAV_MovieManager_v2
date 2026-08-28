@@ -146,16 +146,16 @@ export function MovieGrid() {
         </div>
       ) : isError ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-lg font-medium text-destructive">Failed to load movies</p>
+          <p className="text-lg font-medium text-destructive">影片加载失败</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Make sure the API server is running on port 5000
+            请确认 API 服务已在 5000 端口运行
           </p>
         </div>
       ) : movies.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-lg font-medium text-muted-foreground">No movies found</p>
+          <p className="text-lg font-medium text-muted-foreground">未找到影片</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Scan your movie directory or adjust your filters
+            请扫描影片目录或调整筛选条件
           </p>
         </div>
       ) : (

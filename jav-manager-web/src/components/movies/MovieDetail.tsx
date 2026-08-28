@@ -40,11 +40,11 @@ export function MovieDetail() {
       toggleFavorite.mutate(imdbId, {
         onSuccess: (data) => {
           toast.success(
-            data.favorite ? "Added to favorites" : "Removed from favorites"
+            data.favorite ? "已加入收藏" : "已取消收藏"
           )
         },
         onError: () => {
-          toast.error("Failed to update favorites")
+          toast.error("收藏状态更新失败")
         },
       })
     }
@@ -70,10 +70,10 @@ export function MovieDetail() {
   if (isError || !movie) {
     return (
       <div className="fixed inset-0 bg-background flex flex-col items-center justify-center gap-4">
-        <p className="text-lg font-medium">Movie not found</p>
+        <p className="text-lg font-medium">未找到该影片</p>
         <Button variant="outline" onClick={handleBack}>
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Library
+          返回片库
         </Button>
       </div>
     )
@@ -105,7 +105,7 @@ export function MovieDetail() {
               className="inline-flex items-center gap-1.5 text-eyebrow mb-4 md:mb-6 px-2 py-2 -ml-2 hover:text-foreground transition-colors active:opacity-60"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back
+              返回
             </button>
 
             <div className="flex flex-col md:flex-row gap-6 md:gap-8">
@@ -145,7 +145,7 @@ export function MovieDetail() {
                 <div className="mt-5 flex items-center gap-2">
                   <Button className="rounded-full flex-1 md:flex-none" size="lg" onClick={handlePlay}>
                     <Play className="mr-2 h-4 w-4 fill-current" />
-                    Play
+                    播放
                   </Button>
                   <Button
                     variant="outline"
@@ -168,7 +168,7 @@ export function MovieDetail() {
                     className="rounded-full"
                     onClick={handleOpenFolder}
                     disabled={openFolder.isPending}
-                    title="Open in File Explorer"
+                    title="在文件管理器中打开"
                   >
                     <FolderOpen className="h-5 w-5" />
                   </Button>
@@ -184,7 +184,7 @@ export function MovieDetail() {
                   {movie.runtime > 0 && (
                     <span className="inline-flex items-center gap-1.5">
                       <Clock className="h-3.5 w-3.5" />
-                      {Math.floor(movie.runtime / 60)}h {movie.runtime % 60}m
+                      {Math.floor(movie.runtime / 60)} 小时 {movie.runtime % 60} 分钟
                     </span>
                   )}
                   {movie.rating > 0 && (
@@ -196,7 +196,7 @@ export function MovieDetail() {
                   {movie.playedCount > 0 && (
                     <span className="inline-flex items-center gap-1.5">
                       <Film className="h-3.5 w-3.5" />
-                      {movie.playedCount} plays
+                      {movie.playedCount} 次播放
                     </span>
                   )}
                 </div>
@@ -204,7 +204,7 @@ export function MovieDetail() {
                 {movie.progress > 0 && movie.progress < 100 && (
                   <div className="mt-4">
                     <div className="flex items-center justify-between text-sm text-muted-foreground mb-1">
-                      <span>Progress</span>
+                      <span>观看进度</span>
                       <span>{Math.round(movie.progress)}%</span>
                     </div>
                     <div className="h-1 rounded-full bg-muted overflow-hidden">
@@ -222,7 +222,7 @@ export function MovieDetail() {
                   {movie.director && (
                     <div className="flex items-center gap-2">
                       <User className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-muted-foreground">Director</span>
+                      <span className="text-muted-foreground">导演</span>
                       <span
                         className="font-medium cursor-pointer hover:text-primary transition-colors"
                         onClick={() => handleFilterClick("directors", movie.director!)}
@@ -234,7 +234,7 @@ export function MovieDetail() {
                   {movie.studio && (
                     <div className="flex items-center gap-2">
                       <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-muted-foreground">Studio</span>
+                      <span className="text-muted-foreground">片商</span>
                       <span
                         className="font-medium cursor-pointer hover:text-primary transition-colors"
                         onClick={() => handleFilterClick("studios", movie.studio!)}
@@ -246,21 +246,21 @@ export function MovieDetail() {
                   {movie.dateAdded && (
                     <div className="flex items-center gap-2">
                       <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-muted-foreground">Added</span>
+                      <span className="text-muted-foreground">入库时间</span>
                       <span className="font-medium">{movie.dateAdded}</span>
                     </div>
                   )}
                   {movie.releaseDate && (
                     <div className="flex items-center gap-2">
                       <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-muted-foreground">Released</span>
+                      <span className="text-muted-foreground">发行日期</span>
                       <span className="font-medium">{movie.releaseDate}</span>
                     </div>
                   )}
                   {movie.lastPlayedAt && (
                     <div className="flex items-center gap-2">
                       <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-muted-foreground">Last Played</span>
+                      <span className="text-muted-foreground">最近观看</span>
                       <span className="font-medium">{new Date(movie.lastPlayedAt).toLocaleString()}</span>
                     </div>
                   )}
@@ -279,7 +279,7 @@ export function MovieDetail() {
                     {movie.actors.length > 0 && (
                       <div className="mb-3 md:mb-4">
                         <h3 className="text-eyebrow mb-2">
-                          Actors
+                          演员
                         </h3>
                         <div className="flex flex-wrap gap-1.5">
                           {movie.actors.map((actor) => (
@@ -300,7 +300,7 @@ export function MovieDetail() {
                         <div>
                           <h3 className="text-eyebrow mb-2 flex items-center gap-1">
                             <Hash className="h-3.5 w-3.5" />
-                            Genres
+                            类型
                           </h3>
                           <div className="flex flex-wrap gap-1.5">
                             {movie.genres.map((genre) => (
@@ -320,7 +320,7 @@ export function MovieDetail() {
                         <div>
                           <h3 className="text-eyebrow mb-2 flex items-center gap-1">
                             <Tag className="h-3.5 w-3.5" />
-                            Tags
+                            标签
                           </h3>
                           <div className="flex flex-wrap gap-1.5">
                             {movie.tags.map((tag) => (
@@ -368,7 +368,7 @@ export function MovieDetail() {
             >
               <div className="rounded-[var(--radius)] bg-card/70 backdrop-blur-2xl backdrop-saturate-[1.5] border border-border/50 p-5 md:p-8 shadow-lg">
                 <h3 className="text-eyebrow mb-3">
-                  Synopsis
+                  剧情简介
                 </h3>
                 <p className="text-sm leading-relaxed text-foreground/85">
                   {movie.plot}

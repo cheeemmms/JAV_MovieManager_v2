@@ -64,10 +64,10 @@ export function useOpenFolder() {
     mutationFn: (imdbId: string) =>
       fetchJson<{ opened: string }>(`/movies/${imdbId}/open-folder`, { method: "POST" }),
     onSuccess: () => {
-      toast.success("Opened in File Explorer")
+      toast.success("已在文件管理器中打开")
     },
     onError: () => {
-      toast.error("Failed to open folder")
+      toast.error("打开文件夹失败")
     },
   })
 }

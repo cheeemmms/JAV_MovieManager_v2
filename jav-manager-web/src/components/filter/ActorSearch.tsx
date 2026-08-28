@@ -55,10 +55,10 @@ export function ActorSearch({ selected, onChange }: ActorSearchProps) {
 
   return (
     <div className="space-y-1.5">
-      <label className="text-sm font-medium">Actors</label>
+      <label className="text-sm font-medium">演员</label>
       <Command className="relative">
         <CommandInput
-          placeholder="Search actors..."
+          placeholder="搜索演员..."
           value={query}
           onValueChange={setQuery}
           onFocus={() => setOpen(true)}
@@ -67,8 +67,8 @@ export function ActorSearch({ selected, onChange }: ActorSearchProps) {
         {open && query.length > 0 && (
           <div className="absolute top-full z-50 mt-1 w-full rounded-md border bg-popover shadow-md">
             <CommandList>
-              <CommandEmpty>No actors found</CommandEmpty>
-              <CommandGroup heading="Results">
+              <CommandEmpty>未找到演员</CommandEmpty>
+              <CommandGroup heading="搜索结果">
                 {actors.map((actor) => {
                   const isSelected = selected.includes(actor.name)
                   return (
