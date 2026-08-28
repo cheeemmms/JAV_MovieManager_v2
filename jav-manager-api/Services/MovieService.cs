@@ -226,7 +226,11 @@ public class MovieService
             query = query.Where(m => m.Favorite == 1);
         }
 
-        if (request.UnknownOnly)
+        if (string.Equals(request.NfoMode, "withNfo", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(m => m.HasNfo);
+        }
+        else if (string.Equals(request.NfoMode, "noNfo", StringComparison.OrdinalIgnoreCase))
         {
             query = query.Where(m => !m.HasNfo);
         }

@@ -68,6 +68,8 @@ export function MovieGrid() {
       playedMin: s.playedMin,
       playedMax: s.playedMax,
       favoriteOnly: s.favoriteOnly,
+      nfoMode: s.nfoMode,
+      isAndOperator: s.isAndOperator,
       sortBy: s.sortBy,
       sortOrder: s.sortOrder,
     })

@@ -9,7 +9,6 @@ export function ActiveFiltersBar() {
     directors,
     studios,
     cups,
-    unknownOnly,
     setFilter,
   } = useFilterStore()
 
@@ -20,7 +19,6 @@ export function ActiveFiltersBar() {
     ...directors.map((d) => ({ key: "directors", label: d })),
     ...studios.map((s) => ({ key: "studios", label: s })),
     ...cups.map((c) => ({ key: "cups", label: `${c} Cup` })),
-    ...(unknownOnly ? [{ key: "unknownOnly", label: "未知信息" }] : []),
   ]
 
   if (items.length === 0) return null

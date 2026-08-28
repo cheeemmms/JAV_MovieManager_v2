@@ -1,5 +1,7 @@
 import type { MovieViewModel } from "@/types/movie"
 
+export type NfoMode = "all" | "withNfo" | "noNfo"
+
 export interface FilterRequest {
   searchTerm: string
   actors: string[]
@@ -18,7 +20,8 @@ export interface FilterRequest {
   playedMin: number | null
   playedMax: number | null
   favoriteOnly: boolean
-  unknownOnly: boolean
+  /** all = 全部；withNfo = 骑兵（有 NFO）；noNfo = 步兵（无 NFO） */
+  nfoMode: NfoMode
   isAndOperator: boolean
   sortBy: string
   sortOrder: string

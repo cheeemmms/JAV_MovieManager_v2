@@ -19,7 +19,8 @@ public class FilterRequest
     public int? PlayedMin { get; set; }
     public int? PlayedMax { get; set; }
     public bool FavoriteOnly { get; set; }
-    public bool UnknownOnly { get; set; }
+    // all = 全部；withNfo = 骑兵（有 NFO/元数据）；noNfo = 步兵（无 NFO）
+    public string NfoMode { get; set; } = "all";
     public bool IsAndOperator { get; set; }
     public string SortBy { get; set; } = "DateAdded";
     public string SortOrder { get; set; } = "desc";

@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { FilterRequest } from "@/types/filter"
+import type { FilterRequest, NfoMode } from "@/types/filter"
 
 interface FilterState {
   searchTerm: string
@@ -19,7 +19,7 @@ interface FilterState {
   playedMin: number | null
   playedMax: number | null
   favoriteOnly: boolean
-  unknownOnly: boolean
+  nfoMode: NfoMode
   isAndOperator: boolean
   sortBy: string
   sortOrder: string
@@ -28,7 +28,7 @@ interface FilterState {
   buildApiRequest: (page: number, pageSize: number) => FilterRequest
 }
 
-const defaultFilters = {
+const defaultFilters: Omit<FilterState, "setFilter" | "resetFilters" | "buildApiRequest"> = {
   searchTerm: "",
   actors: [],
   genres: [],
@@ -46,7 +46,7 @@ const defaultFilters = {
   playedMin: null,
   playedMax: null,
   favoriteOnly: false,
-  unknownOnly: false,
+  nfoMode: "all",
   isAndOperator: true,
   sortBy: "dateAdded",
   sortOrder: "desc",
@@ -76,7 +76,7 @@ export const useFilterStore = create<FilterState>((set, get) => ({
       playedMin: s.playedMin,
       playedMax: s.playedMax,
       favoriteOnly: s.favoriteOnly,
-      unknownOnly: s.unknownOnly,
+      nfoMode: s.nfoMode,
       isAndOperator: s.isAndOperator,
       sortBy: s.sortBy,
       sortOrder: s.sortOrder,

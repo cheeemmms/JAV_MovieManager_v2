@@ -10,6 +10,7 @@ import {
 import { useThemeStore, type Theme } from "@/stores/themeStore"
 import { useFilterStore } from "@/stores/filterStore"
 import { useShuffleStore } from "@/stores/shuffleStore"
+import { NfoModeToggle } from "./NfoModeToggle"
 import { useLayout } from "./AppLayout"
 
 const themeIcons: Record<Theme, typeof Sun> = {
@@ -91,6 +92,7 @@ export function Navbar() {
         </div>
         <div className="flex-1" />
         <div className="flex items-center gap-2">
+          <NfoModeToggle className="hidden md:flex" />
           <Button
             variant="outline"
             size="sm"
@@ -133,6 +135,9 @@ export function Navbar() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      </div>
+      <div className="flex px-4 pb-2 md:hidden">
+        <NfoModeToggle className="w-full" pillClassName="flex-1" />
       </div>
     </nav>
   )
