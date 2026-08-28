@@ -57,11 +57,11 @@ function ActorListCard({
           {movieCount > 0 && (
             <span className="inline-flex items-center gap-1">
               <Film className="h-3.5 w-3.5" />
-              {movieCount} movies
+              {movieCount} 部作品
             </span>
           )}
           {cup && <span>{cup}</span>}
-          {age != null && <span>{age}yo</span>}
+          {age != null && <span>{age} 岁</span>}
         </div>
         {overall && (
           <div className="mt-1 flex items-center gap-1 text-sm">
@@ -97,11 +97,11 @@ export function ActorGrid() {
   return (
     <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Actors</h1>
+        <h1 className="text-2xl font-bold">演员</h1>
         <div className="relative w-48 sm:w-64">
           <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search actors..."
+            placeholder="搜索演员..."
             className="pl-8"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -126,9 +126,9 @@ export function ActorGrid() {
 
       {isError && (
         <div className="flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-lg font-medium text-destructive">Failed to load actors</p>
+          <p className="text-lg font-medium text-destructive">演员加载失败</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Make sure the API server is running
+            请确认 API 服务正在运行
           </p>
         </div>
       )}
@@ -136,9 +136,9 @@ export function ActorGrid() {
       {!isLoading && !isError && actors?.length === 0 && (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <Users className="mb-4 h-12 w-12 text-muted-foreground" />
-          <p className="text-lg font-medium text-muted-foreground">No actors found</p>
+          <p className="text-lg font-medium text-muted-foreground">未找到演员</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            {search ? "Try a different search term" : "Scan your movie directory to import actors"}
+            {search ? "换个关键词试试" : "扫描影片目录即可导入演员"}
           </p>
         </div>
       )}
@@ -168,7 +168,7 @@ export function ActorGrid() {
                       <div className="mt-1 flex flex-wrap gap-1.5 text-xs text-muted-foreground">
                         {actor.movieCount > 0 && (
                           <span className="rounded bg-muted px-1.5 py-0.5">
-                            {actor.movieCount} movies
+                            {actor.movieCount} 部作品
                           </span>
                         )}
                         {actor.cup && (
@@ -178,7 +178,7 @@ export function ActorGrid() {
                         )}
                         {age != null && (
                           <span className="rounded bg-muted px-1.5 py-0.5">
-                            {age}yo
+                            {age} 岁
                           </span>
                         )}
                       </div>

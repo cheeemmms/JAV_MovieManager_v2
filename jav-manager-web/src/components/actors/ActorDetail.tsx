@@ -11,23 +11,23 @@ import { saveScrollPos, loadScrollPos, clearScrollPos } from "@/lib/scrollRestor
 function formatDuration(seconds: number): string {
   const hours = Math.floor(seconds / 3600)
   const minutes = Math.floor((seconds % 3600) / 60)
-  if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`
-  if (hours > 0) return `${hours}h`
-  return `${minutes}m`
+  if (hours > 0 && minutes > 0) return `${hours} 小时 ${minutes} 分钟`
+  if (hours > 0) return `${hours} 小时`
+  return `${minutes} 分钟`
 }
 
 function relativeTime(dateStr: string | null): string {
-  if (!dateStr) return "Never"
+  if (!dateStr) return "从未观看"
   const date = new Date(dateStr)
   const now = new Date()
   const diffMs = now.getTime() - date.getTime()
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-  if (diffDays === 0) return "Today"
-  if (diffDays === 1) return "Yesterday"
-  if (diffDays < 30) return `${diffDays} days ago`
+  if (diffDays === 0) return "今天"
+  if (diffDays === 1) return "昨天"
+  if (diffDays < 30) return `${diffDays} 天前`
   const diffMonths = Math.floor(diffDays / 30)
-  if (diffMonths < 12) return `${diffMonths}mo ago`
-  return `${Math.floor(diffMonths / 12)}y ago`
+  if (diffMonths < 12) return `${diffMonths} 个月前`
+  return `${Math.floor(diffMonths / 12)} 年前`
 }
 
 function calcAge(dateofBirth: string): number | null {
@@ -44,17 +44,17 @@ function calcAge(dateofBirth: string): number | null {
 }
 
 const SCORE_KEYS: { key: string; label: string }[] = [
-  { key: "looks", label: "Looks" },
-  { key: "body", label: "Body" },
-  { key: "sexAppeal", label: "Sex" },
-  { key: "overall", label: "Overall" },
+  { key: "looks", label: "颜值" },
+  { key: "body", label: "身材" },
+  { key: "sexAppeal", label: "魅力" },
+  { key: "overall", label: "综合" },
 ]
 
 const SORT_OPTIONS = [
-  { value: "dateAdded", label: "Date Added" },
-  { value: "year", label: "Year" },
-  { value: "rating", label: "Rating" },
-  { value: "playedCount", label: "Play Count" },
+  { value: "dateAdded", label: "入库时间" },
+  { value: "year", label: "年份" },
+  { value: "rating", label: "评分" },
+  { value: "playedCount", label: "播放次数" },
 ]
 
 export function ActorDetail() {
@@ -100,9 +100,9 @@ export function ActorDetail() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-6">
         <div className="text-center">
-          <p className="text-lg font-medium">Actor not found</p>
+          <p className="text-lg font-medium">未找到该演员</p>
           <Button variant="link" onClick={() => navigate("/actors")} className="mt-2">
-            Back to Actors
+            返回演员列表
           </Button>
         </div>
       </div>
@@ -130,7 +130,7 @@ export function ActorDetail() {
           className="inline-flex items-center gap-1.5 text-eyebrow hover:text-foreground mb-4 transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back
+          返回
         </button>
 
         <div className="flex flex-col md:flex-row gap-5 md:gap-6 mb-8">
@@ -154,7 +154,7 @@ export function ActorDetail() {
                 size="icon"
                 className="shrink-0"
                 onClick={() => handleFilterClick()}
-                title="Filter movies by this actor"
+                title="按该演员筛选影片"
               >
                 <Film className="h-5 w-5" />
               </Button>
@@ -163,8 +163,8 @@ export function ActorDetail() {
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
               {actor.dateofBirth && (
                 <span>
-                  Born: {actor.dateofBirth}
-                  {calcAge(actor.dateofBirth) != null && ` (${calcAge(actor.dateofBirth)}yo)`}
+                  出生：{actor.dateofBirth}
+                  {calcAge(actor.dateofBirth) != null && ` (${calcAge(actor.dateofBirth)} 岁)`}
                 </span>
               )}
               {actor.height && <span>{actor.height}</span>}
@@ -173,9 +173,9 @@ export function ActorDetail() {
 
             {(actor.bust || actor.waist || actor.hips) && (
               <p className="mt-1 text-sm text-muted-foreground">
-                {actor.bust && `Bust: ${actor.bust}`}
-                {actor.waist && ` · Waist: ${actor.waist}`}
-                {actor.hips && ` · Hips: ${actor.hips}`}
+                {actor.bust && `胸围：${actor.bust}`}
+                {actor.waist && ` · 腰围：${actor.waist}`}
+                {actor.hips && ` · 臀围：${actor.hips}`}
               </p>
             )}
 
@@ -193,7 +193,7 @@ export function ActorDetail() {
                 })}
                 {avgScore != null && (
                   <div className="text-center">
-                    <div className="text-xs text-muted-foreground">Avg</div>
+                    <div className="text-xs text-muted-foreground">均分</div>
                     <div className="text-lg font-bold text-[var(--brand-500)]">{avgScore.toFixed(1)}</div>
                   </div>
                 )}
@@ -202,19 +202,19 @@ export function ActorDetail() {
 
             {actor.lastUpdated && (
               <p className="mt-2 text-xs text-muted-foreground">
-                Updated: {actor.lastUpdated}
+                更新于：{actor.lastUpdated}
               </p>
             )}
 
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <Film className="h-3.5 w-3.5" />
-                {stats ? `${stats.movieCount} works` : `${actor.movieCount} works`}
+                {stats ? `${stats.movieCount} 部作品` : `${actor.movieCount} 部作品`}
               </span>
               {stats && stats.totalPlayCount > 0 && (
                 <span className="inline-flex items-center gap-1">
                   <Play className="h-3.5 w-3.5" />
-                  {stats.totalPlayCount} plays
+                  {stats.totalPlayCount} 次播放
                 </span>
               )}
               {stats && stats.totalDuration > 0 && (
@@ -232,7 +232,7 @@ export function ActorDetail() {
               {stats && stats.favoriteMovieCount > 0 && (
                 <span className="inline-flex items-center gap-1">
                   <Heart className="h-3.5 w-3.5 text-destructive" />
-                  {stats.favoriteMovieCount} favs
+                  {stats.favoriteMovieCount} 部收藏
                 </span>
               )}
               {stats && stats.lastPlayedAt && (
@@ -244,7 +244,7 @@ export function ActorDetail() {
               {stats && stats.monthlyPlayCount > 0 && (
                 <span className="inline-flex items-center gap-1">
                   <Flame className="h-3.5 w-3.5" />
-                  {stats.monthlyPlayCount}/mo
+                  {stats.monthlyPlayCount} 次/月
                 </span>
               )}
             </div>
@@ -254,7 +254,7 @@ export function ActorDetail() {
         <div className="border-t pt-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold">
-              Movies
+              作品
               {movies.length > 0 && (
                 <span className="ml-2 text-sm font-normal text-muted-foreground">({movies.length})</span>
               )}
@@ -286,7 +286,7 @@ export function ActorDetail() {
           )}
 
           {!moviesLoading && movies.length === 0 && (
-            <p className="text-muted-foreground text-sm py-8 text-center">No movies found</p>
+            <p className="text-muted-foreground text-sm py-8 text-center">未找到影片</p>
           )}
 
           {!moviesLoading && movies.length > 0 && (
