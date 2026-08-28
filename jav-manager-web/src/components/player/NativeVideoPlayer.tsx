@@ -51,8 +51,8 @@ export const NativeVideoPlayer = forwardRef<HTMLVideoElement, NativeVideoPlayerP
           const err = e.currentTarget.error
           onError?.(
             err
-              ? `Video error code ${err.code}: ${err.message || "playback failed"}`
-              : "Unknown playback error"
+              ? `视频错误码 ${err.code}：${err.message || "播放失败"}`
+              : "未知播放错误"
           )
         }}
       >

@@ -115,17 +115,17 @@ export function VideoPlayer() {
 
         if (data.status === "generating") {
           if (!toastId) {
-            toastId = toast.loading(`Generating preview thumbnails... ${data.progress}%`)
+            toastId = toast.loading(`正在生成预览缩略图... ${data.progress}%`)
           } else {
-            toast.loading(`Generating preview thumbnails... ${data.progress}%`, { id: toastId })
+            toast.loading(`正在生成预览缩略图... ${data.progress}%`, { id: toastId })
           }
         } else if (data.status === "completed") {
           if (pollTimer) clearInterval(pollTimer)
           pollTimer = undefined
           if (toastId) {
-            toast.success("Preview thumbnails generated", { id: toastId })
+            toast.success("预览缩略图已生成", { id: toastId })
           } else {
-            toast.success("Preview thumbnails generated")
+            toast.success("预览缩略图已生成")
           }
         } else if (data.status === "failed") {
           if (pollTimer) clearInterval(pollTimer)
@@ -172,7 +172,7 @@ export function VideoPlayer() {
 
   const handleVideoError = useCallback((error: string) => {
     if (error.includes("code 4") || error.includes("EXTERNAL_RENDERER") || error.includes("SRC_NOT_SUPPORTED")) {
-      setVideoError("This video uses H.265/HEVC encoding, which is not supported on mobile browsers. Try playing on desktop, or use a media player app that supports HEVC.")
+      setVideoError("该视频为 H.265/HEVC 编码，移动端浏览器通常不支持。请在电脑端播放，或改用支持 HEVC 的播放器。")
     } else {
       setVideoError(error)
     }
@@ -239,11 +239,11 @@ export function VideoPlayer() {
       toggleFavorite.mutate(imdbId, {
         onSuccess: (data) => {
           toast.success(
-            data.favorite ? "Added to favorites" : "Removed from favorites"
+            data.favorite ? "已加入收藏" : "已取消收藏"
           )
         },
         onError: () => {
-          toast.error("Failed to update favorites")
+          toast.error("收藏状态更新失败")
         },
       })
     }
@@ -294,13 +294,13 @@ export function VideoPlayer() {
   if (isError || !movie) {
     return (
       <div className="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center gap-4">
-        <p className="text-white text-lg font-medium">Movie not found</p>
-        <p className="text-white/50 text-sm">The requested movie could not be loaded</p>
+        <p className="text-white text-lg font-medium">未找到该影片</p>
+        <p className="text-white/50 text-sm">无法加载请求的影片</p>
         <button
           onClick={handleBack}
           className="mt-2 rounded-full bg-white/10 px-4 py-2 text-sm text-white hover:bg-white/20 transition-colors"
         >
-          Go Back
+          返回
         </button>
       </div>
     )
@@ -350,7 +350,7 @@ export function VideoPlayer() {
         <button
           onClick={handleBack}
           className="absolute top-3 left-3 z-30 rounded-full bg-black/50 p-1.5 text-white/80 hover:bg-black/70 hover:text-white transition-colors"
-          aria-label="Go back"
+          aria-label="返回"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
@@ -364,11 +364,11 @@ export function VideoPlayer() {
               className="absolute inset-0 z-20 flex items-center justify-center bg-black/80"
             >
               <div className="rounded-[var(--radius)] border bg-card p-6 max-w-sm text-card-foreground shadow-lg">
-                <p className="text-lg font-semibold">Resume from {Math.round(movie.progress)}%?</p>
-                <p className="mt-2 text-sm text-muted-foreground">You have saved progress for this movie</p>
+                <p className="text-lg font-semibold">从 {Math.round(movie.progress)}% 继续播放？</p>
+                <p className="mt-2 text-sm text-muted-foreground">该影片有保存的观看进度</p>
                 <div className="mt-5 flex gap-3 justify-end">
-                  <button onClick={handleStartFromBeginning} className="rounded-full border px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">Start Over</button>
-                  <button onClick={handleResume} className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">Resume</button>
+                  <button onClick={handleStartFromBeginning} className="rounded-full border px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">从头播放</button>
+                  <button onClick={handleResume} className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">继续播放</button>
                 </div>
               </div>
             </motion.div>
@@ -385,7 +385,7 @@ export function VideoPlayer() {
             >
               <div className="flex items-center gap-2 rounded-full border border-[#ff9500]/30 bg-[#ff9500]/10 px-4 py-2 text-sm text-[#ff9500]/80 backdrop-blur">
                 <AlertTriangle className="h-4 w-4 text-[#ff9500] shrink-0" />
-                <span>H.265/HEVC encoding detected. Mobile browsers may not support this format. Use desktop or a media player app.</span>
+                <span>检测到 H.265/HEVC 编码，移动端浏览器可能不支持。请在电脑端或使用支持 HEVC 的播放器。</span>
               </div>
             </motion.div>
           )}
@@ -402,7 +402,7 @@ export function VideoPlayer() {
               <div className="flex items-center gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-2 text-sm text-red-200 backdrop-blur max-w-md">
                 <AlertTriangle className="h-4 w-4 text-destructive shrink-0" />
                 <span className="break-all">{videoError}</span>
-                <button onClick={() => setVideoError("")} className="ml-2 text-red-300 hover:text-red-100 shrink-0">Dismiss</button>
+                <button onClick={() => setVideoError("")} className="ml-2 text-red-300 hover:text-red-100 shrink-0">忽略</button>
               </div>
             </motion.div>
           )}
@@ -416,7 +416,7 @@ export function VideoPlayer() {
             <p className="mt-1 text-xs text-white/50">
               {movie.imdbId}
               {movie.year > 0 && ` · ${movie.year}`}
-              {movie.runtime > 0 && ` · ${Math.floor(movie.runtime / 60)}h ${movie.runtime % 60}m`}
+              {movie.runtime > 0 && ` · ${Math.floor(movie.runtime / 60)} 小时 ${movie.runtime % 60} 分钟`}
               {movie.director && ` · ${movie.director}`}
             </p>
             {movie.actors.length > 0 && (
@@ -426,7 +426,7 @@ export function VideoPlayer() {
           <button
             onClick={handleToggleFavorite}
             className="shrink-0 rounded-full p-2 hover:bg-white/10 transition-colors"
-            aria-label={movie.favorite ? "Remove from favorites" : "Add to favorites"}
+            aria-label={movie.favorite ? "取消收藏" : "加入收藏"}
           >
             <Heart className={`h-6 w-6 transition-colors ${movie.favorite ? "fill-destructive text-destructive" : "text-white/70 hover:text-red-400"}`} />
           </button>
@@ -435,7 +435,7 @@ export function VideoPlayer() {
 
       {sameActorMovies && sameActorMovies.length > 0 && (
         <div className="px-4 pb-6">
-          <p className="mb-2 text-sm font-semibold text-white/60">More from {primaryActor}</p>
+          <p className="mb-2 text-sm font-semibold text-white/60">{primaryActor} 的更多作品</p>
           <div className="flex gap-3 overflow-x-auto pb-2">
             {sameActorMovies.slice(0, 20).map((m) => (
               <div key={m.imdbId} className="shrink-0 w-[140px]">

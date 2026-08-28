@@ -138,7 +138,7 @@ export function ArtPlayerWrapper({
     const handlePause = () => callbacksRef.current.onPause?.()
     const handleEnded = () => callbacksRef.current.onEnded?.()
     const handleError = (error: Error) => {
-      const msg = error ? `Video error: ${error.message}` : "Video failed to load"
+      const msg = error ? `视频错误：${error.message}` : "视频加载失败"
       callbacksRef.current.onError?.(msg)
     }
 
