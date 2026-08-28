@@ -12,6 +12,11 @@ public class FileScannerService
     private static readonly Regex StrictImdbRegex = new(@"^[A-Z]{4}-\d{3,}$", RegexOptions.Compiled);
     private static readonly Regex ImdbIdRegex = new(@"[A-Z]{3,5}-\d{2,5}", RegexOptions.Compiled);
     private static readonly Regex Fc2Regex = new(@"FC2-PPV-\d{4,}|FC2-\d{4,}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex CjkRegex = new(@"[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}\p{IsCJKUnifiedIdeographsExtensionA}]", RegexOptions.Compiled);
+    private static readonly Regex TitleEdgeTrimRegex = new(@"^[\s._\-+@~\[\]()（）]+|[\s._\-+@~\[\]()（）]+$", RegexOptions.Compiled);
+    private static readonly Regex EncodingTagRegex = new(
+        @"[\s._\-]*\b(H\s?\d{3}|HEVC|x26[45]|AVC|4K|1080[Pp]|720[Pp]|480[Pp]|60FPS|WEB-?DL|MP4|MKV|AVI|WMV)\b\s*$",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     public FileScannerService(XmlProcessor xmlProcessor)
     {
@@ -210,7 +215,7 @@ public class FileScannerService
             movies.Add(new Movie
             {
                 ImdbId = kvp.Key,
-                Title = kvp.Key,
+                Title = BuildOrphanTitle(firstFile, kvp.Key),
                 MovieLocation = string.Join("|", files),
                 PosterFileLocation = string.Empty,
                 FanArtLocation = string.Empty,
@@ -219,6 +224,22 @@ public class FileScannerService
             });
         }
         return movies;
+    }
+
+    // 无 NFO 影片没有元数据，标题只能取自文件名。若番号之外还带有手写的中文/日文描述
+    // （如 "XXN-001 性奴play.mp4"）就用它，比一串番号可读得多；若剔除番号后只剩编码
+    // 噪声（FC2 转码片常见的 ".H265" / "hhd800.com@…_3"），则回退为番号本身。
+    private static string BuildOrphanTitle(string filePath, string imdbId)
+    {
+        var name = Path.GetFileNameWithoutExtension(filePath);
+        if (string.IsNullOrWhiteSpace(name)) return imdbId;
+
+        var stripped = Fc2Regex.Replace(name, string.Empty);
+        stripped = ImdbIdRegex.Replace(stripped, string.Empty);
+        stripped = EncodingTagRegex.Replace(stripped, string.Empty);
+        stripped = TitleEdgeTrimRegex.Replace(stripped, string.Empty);
+
+        return CjkRegex.IsMatch(stripped) ? stripped : imdbId;
     }
 
     private string? ExtractImdbIdFromNfo(string nfoPath)

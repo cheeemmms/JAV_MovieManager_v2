@@ -136,7 +136,10 @@ export function MovieDetail() {
                   )}
                 </p>
                 <h1 className="mt-2 text-2xl md:text-3xl font-bold tracking-tight leading-tight">
-                  {movie.hasNfo ? movie.title : "未知影片"}
+                  {/* 无 NFO 影片若文件名里带手写描述（手动番号片），标题仍然可信 */}
+                  {movie.hasNfo || (movie.title && movie.title !== movie.imdbId)
+                    ? movie.title
+                    : "未知影片"}
                 </h1>
 
                 <div className="mt-5 flex items-center gap-2">
