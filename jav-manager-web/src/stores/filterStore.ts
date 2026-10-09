@@ -47,7 +47,7 @@ const defaultFilters: Omit<FilterState, "setFilter" | "resetFilters" | "buildApi
   playedMax: null,
   favoriteOnly: false,
   nfoMode: "all",
-  isAndOperator: true,
+  isAndOperator: false,
   sortBy: "dateAdded",
   sortOrder: "desc",
 }

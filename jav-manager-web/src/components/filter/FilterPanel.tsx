@@ -33,7 +33,7 @@ const SORT_OPTIONS = [
   { value: "year", label: "年份" },
   { value: "title", label: "标题" },
   { value: "rating", label: "评分" },
-  { value: "playedCount", label: "播放次数" },
+  { value: "playcount", label: "播放次数" },
 ]
 
 type DimTab = "genres" | "tags" | "directors" | "studios"
@@ -300,9 +300,25 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
           {sections.body && (
             <div className="space-y-4 pb-3">
               <div className="space-y-1.5">
-                <label className="text-sm font-medium">
-                  身高：{heightFrom ?? 140} – {heightTo ?? 180} cm
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium">
+                    {heightFrom === null && heightTo === null
+                      ? "身高：不限"
+                      : `身高：${heightFrom ?? 140} – ${heightTo ?? 180} cm`}
+                  </label>
+                  {(heightFrom !== null || heightTo !== null) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilter("heightFrom", null)
+                        setFilter("heightTo", null)
+                      }}
+                      className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      不限
+                    </button>
+                  )}
+                </div>
                 <Slider
                   min={140}
                   max={180}
@@ -349,9 +365,25 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium">
-                  年龄：{ageFrom ?? 18} – {ageTo ?? 60} 岁
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium">
+                    {ageFrom === null && ageTo === null
+                      ? "年龄：不限"
+                      : `年龄：${ageFrom ?? 18} – ${ageTo ?? 60} 岁`}
+                  </label>
+                  {(ageFrom !== null || ageTo !== null) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilter("ageFrom", null)
+                        setFilter("ageTo", null)
+                      }}
+                      className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      不限
+                    </button>
+                  )}
+                </div>
                 <Slider
                   min={18}
                   max={60}

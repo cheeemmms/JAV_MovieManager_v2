@@ -12,22 +12,22 @@ export function ActiveFiltersBar() {
     setFilter,
   } = useFilterStore()
 
-  const items: { key: string; label: string }[] = [
-    ...actors.map((a) => ({ key: "actors", label: a })),
-    ...genres.map((g) => ({ key: "genres", label: g })),
-    ...tags.map((t) => ({ key: "tags", label: t })),
-    ...directors.map((d) => ({ key: "directors", label: d })),
-    ...studios.map((s) => ({ key: "studios", label: s })),
-    ...cups.map((c) => ({ key: "cups", label: `${c} 罩杯` })),
+  const items: { key: string; label: string; value: string }[] = [
+    ...actors.map((a) => ({ key: "actors", label: a, value: a })),
+    ...genres.map((g) => ({ key: "genres", label: g, value: g })),
+    ...tags.map((t) => ({ key: "tags", label: t, value: t })),
+    ...directors.map((d) => ({ key: "directors", label: d, value: d })),
+    ...studios.map((s) => ({ key: "studios", label: s, value: s })),
+    ...cups.map((c) => ({ key: "cups", label: `${c} 罩杯`, value: c })),
   ]
 
   if (items.length === 0) return null
 
-  const handleRemove = (key: string, label: string) => {
+  const handleRemove = (key: string, value: string) => {
     const store = useFilterStore.getState()
-    const value = store[key as keyof typeof store]
-    if (Array.isArray(value)) {
-      setFilter(key, value.filter((v: string) => v !== label))
+    const arr = store[key as keyof typeof store]
+    if (Array.isArray(arr)) {
+      setFilter(key, arr.filter((v: string) => v !== value))
     } else {
       setFilter(key, false)
     }
@@ -42,7 +42,7 @@ export function ActiveFiltersBar() {
         >
           {item.label}
           <button
-            onClick={() => handleRemove(item.key, item.label)}
+            onClick={() => handleRemove(item.key, item.value)}
             className="rounded-full hover:bg-secondary transition-colors"
           >
             <X className="h-3 w-3" />

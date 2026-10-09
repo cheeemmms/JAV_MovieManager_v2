@@ -216,9 +216,11 @@ public class MovieService
             .Include(m => m.MovieTags).ThenInclude(mt => mt.Tag)
             .AsQueryable();
 
-        if (!string.IsNullOrEmpty(request.SearchTerm))
+        // SQLite 的 Contains 是二进制比较，番号大写存库时小写关键词搜不到，故统一折叠为小写再匹配
+        var term = (request.SearchTerm ?? string.Empty).Trim().ToLowerInvariant();
+        if (term.Length > 0)
         {
-            query = query.Where(m => m.ImdbId.Contains(request.SearchTerm) || m.Title.Contains(request.SearchTerm));
+            query = query.Where(m => m.ImdbId.ToLower().Contains(term) || m.Title.ToLower().Contains(term));
         }
 
         if (request.FavoriteOnly)
@@ -352,11 +354,14 @@ public class MovieService
 
     public async Task<List<MovieViewModel>> SearchAsync(string searchTerm, int page = 1, int pageSize = 50)
     {
+        var term = (searchTerm ?? string.Empty).Trim().ToLowerInvariant();
+        if (term.Length == 0) return new List<MovieViewModel>();
+
         var movies = await _context.Movies
             .Include(m => m.MovieActors).ThenInclude(ma => ma.Actor)
             .Include(m => m.MovieGenres).ThenInclude(mg => mg.Genre)
             .Include(m => m.MovieTags).ThenInclude(mt => mt.Tag)
-            .Where(m => m.ImdbId.Contains(searchTerm) || m.Title.Contains(searchTerm))
+            .Where(m => m.ImdbId.ToLower().Contains(term) || m.Title.ToLower().Contains(term))
             .OrderByDescending(m => m.DateAdded)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)

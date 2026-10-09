@@ -19,9 +19,13 @@ interface SearchResult {
 }
 
 async function searchMovies(query: string): Promise<SearchResult[]> {
-  if (!query || query.length < 1) return []
+  const term = query.trim()
+  if (!term) return []
   try {
-    return await fetchJson<SearchResult[]>(`/movies/search?term=${encodeURIComponent(query)}`)
+    return await fetchJson<SearchResult[]>("/movies/search", {
+      method: "POST",
+      body: JSON.stringify({ searchTerm: term, page: 1, pageSize: 20 }),
+    })
   } catch {
     return []
   }
@@ -40,10 +44,11 @@ export function SearchBar({ externalOpen, onExternalOpenChange }: SearchBarProps
   const open = externalOpen !== undefined ? externalOpen : internalOpen
   const setOpen = onExternalOpenChange ?? setInternalOpen
 
+  const trimmed = query.trim()
   const { data: results = [] } = useQuery({
-    queryKey: ["movies", "search", query],
-    queryFn: () => searchMovies(query),
-    enabled: query.length > 1,
+    queryKey: ["movies", "search", trimmed],
+    queryFn: () => searchMovies(trimmed),
+    enabled: trimmed.length >= 1,
     staleTime: 30_000,
   })
 
