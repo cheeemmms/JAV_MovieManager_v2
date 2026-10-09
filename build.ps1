@@ -96,6 +96,16 @@ try {
     Clear-Directory $apiPublishDir -Preserve @("Data", "Logs", "Certs")
     dotnet publish -c $Configuration -o $apiPublishDir --self-contained true
     Write-Host "  API published to $apiPublishDir" -ForegroundColor Green
+
+    # 复制 JavSP 刮削器（含 .venv）到发布目录，供运行时子进程调用。
+    # Scraper/ 不属于 .NET 项目输出，dotnet publish 不会包含它；且 .venv 被 gitignore，
+    # 因此须在本地构建时随 publish 一起拷贝（首次构建即包含 venv）。
+    $scraperSrc = Join-Path $apiDir "Scraper"
+    $scraperDst = Join-Path $apiPublishDir "Scraper"
+    if (Test-Path $scraperSrc) {
+        Copy-Item -Path $scraperSrc -Destination $scraperDst -Recurse -Force
+        Write-Host "  JavSP scraper + venv copied to $scraperDst" -ForegroundColor Green
+    }
 }
 finally {
     Pop-Location
