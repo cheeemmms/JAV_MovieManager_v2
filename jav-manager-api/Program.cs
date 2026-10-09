@@ -22,6 +22,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddSingleton<XmlProcessor>();
 builder.Services.AddSingleton<PreviewThumbnailService>();
+builder.Services.AddSingleton<JavScraperService>();
 builder.Services.AddScoped<FileScannerService>();
 builder.Services.AddScoped<ActorService>();
 builder.Services.AddScoped<MovieService>();
