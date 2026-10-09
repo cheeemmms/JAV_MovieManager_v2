@@ -75,3 +75,37 @@ export function useSyncActorAvatars() {
     },
   })
 }
+
+export function useRunJavSp() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      fetchJson<{ status: string }>("/scraper/javsp/run", {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["settings"] })
+    },
+  })
+}
+
+export interface JavSpProgress {
+  status: string // idle | running | done | failed
+  startedAt?: string | null
+  finishedAt?: string | null
+  total: number
+  ok: number
+  skipped: number
+  failed: number
+  error?: string | null
+  lastOutput?: string | null
+}
+
+export function useJavSpProgress() {
+  return useQuery({
+    queryKey: ["javsp", "progress"],
+    queryFn: () => fetchJson<JavSpProgress>("/scraper/javsp/progress"),
+    refetchInterval: (query) =>
+      query.state.data?.status === "running" ? 1500 : false,
+  })
+}

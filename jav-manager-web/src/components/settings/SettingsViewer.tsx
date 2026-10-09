@@ -4,13 +4,13 @@ import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { ScanLine, Save, Loader2, AlertTriangle, RefreshCw, Copy, X, Shield, Wifi, Globe, Key, Trash2, FolderOpen, Image, Calendar, Users, RotateCcw, PlayCircle, Download, Info } from "lucide-react"
+import { ScanLine, Save, Loader2, AlertTriangle, RefreshCw, Copy, X, Shield, Wifi, Globe, Key, Trash2, FolderOpen, Image, Calendar, Clapperboard, Users, RotateCcw, PlayCircle, Download, Info } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Separator } from "@/components/ui/separator"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { useSettings, useSaveSettings, useTriggerScan, useSyncActorAvatars, type ActorAvatarSyncResult } from "@/services/settingsService"
+import { useSettings, useSaveSettings, useTriggerScan, useSyncActorAvatars, useRunJavSp, useJavSpProgress, type ActorAvatarSyncResult } from "@/services/settingsService"
 import {
   getAuthStatus,
   setPasswordViaSettings,
@@ -28,6 +28,11 @@ const settingsSchema = z.object({
   forceUpdate: z.boolean(),
   previewGenerationEnabled: z.boolean(),
   scanNoMetadataMovies: z.boolean(),
+  javspEnabled: z.boolean(),
+  javspProxyPort: z.string().optional(),
+  javspScanDirectory: z.string().optional(),
+  javspPythonPath: z.string().optional(),
+  javspCrawlers: z.string().optional(),
 })
 
 type SettingsForm = z.infer<typeof settingsSchema>
@@ -37,6 +42,8 @@ export function SettingsViewer() {
   const saveMutation = useSaveSettings()
   const scanMutation = useTriggerScan()
   const avatarSyncMutation = useSyncActorAvatars()
+  const javspRunMutation = useRunJavSp()
+  const javspProgress = useJavSpProgress()
   const [avatarSyncResult, setAvatarSyncResult] = useState<ActorAvatarSyncResult | null>(null)
   const [loadingTimedOut, setLoadingTimedOut] = useState(false)
   const loadingStartRef = useRef(0)
@@ -59,6 +66,11 @@ export function SettingsViewer() {
       forceUpdate: false,
       previewGenerationEnabled: true,
       scanNoMetadataMovies: true,
+      javspEnabled: false,
+      javspProxyPort: "",
+      javspScanDirectory: "",
+      javspPythonPath: "",
+      javspCrawlers: "",
     },
   })
 
@@ -85,6 +97,11 @@ export function SettingsViewer() {
         forceUpdate: settings.ScanForceUpdate === "true",
         previewGenerationEnabled: settings.PreviewGenerationEnabled !== "false",
         scanNoMetadataMovies: settings.ScanNoMetadataMovies !== "false",
+        javspEnabled: settings["JavSP:Enabled"] === "true",
+        javspProxyPort: settings["JavSP:ProxyPort"] || "",
+        javspScanDirectory: settings["JavSP:ScanDirectory"] || "",
+        javspPythonPath: settings["JavSP:PythonPath"] || "",
+        javspCrawlers: settings["JavSP:CrawlerSelection"] || "",
       })
     }
   }, [settings, reset])
@@ -99,6 +116,11 @@ export function SettingsViewer() {
         ScanForceUpdate: String(data.forceUpdate),
         PreviewGenerationEnabled: String(data.previewGenerationEnabled),
         ScanNoMetadataMovies: String(data.scanNoMetadataMovies),
+        "JavSP:Enabled": String(data.javspEnabled),
+        "JavSP:ProxyPort": data.javspProxyPort || "",
+        "JavSP:ScanDirectory": data.javspScanDirectory || "",
+        "JavSP:PythonPath": data.javspPythonPath || "",
+        "JavSP:CrawlerSelection": data.javspCrawlers || "",
       })
       reset(data)
       toast.success("设置已保存")
@@ -136,6 +158,15 @@ export function SettingsViewer() {
       }
     } catch {
       toast.error("头像同步失败，请检查演员照片目录与网络连接")
+    }
+  }
+
+  const handleRunJavSp = async () => {
+    try {
+      await javspRunMutation.mutateAsync()
+      toast.success("JavSP 刮削已启动，可在下方查看进度")
+    } catch {
+      toast.error("启动失败：请确认已在上方开启 JavSP 且填写了有效目录")
     }
   }
 
@@ -458,6 +489,150 @@ export function SettingsViewer() {
                   </Button>
                 </div>
               </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clapperboard className="h-5 w-5" />
+                JavSP 刮削
+              </CardTitle>
+              <CardDescription>
+                使用内置的开源刮削器补全影片元数据（标题 / 剧情 / 类型 / 封面）
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-5">
+                <div className="flex items-center gap-2">
+                  <Controller
+                    name="javspEnabled"
+                    control={control}
+                    render={({ field }) => (
+                      <Checkbox
+                        id="javspEnabled"
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    )}
+                  />
+                  <label htmlFor="javspEnabled" className="text-sm font-medium cursor-pointer">
+                    启用 JavSP 刮削
+                  </label>
+                </div>
+
+                <div className="space-y-3">
+                  <label htmlFor="javspProxyPort" className="text-sm font-medium flex items-center gap-2">
+                    <Wifi className="h-4 w-4" />
+                    代理端口
+                  </label>
+                  <Input
+                    id="javspProxyPort"
+                    placeholder="例如 7892（留空则直连）"
+                    className="h-11"
+                    {...register("javspProxyPort")}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    刮削站点通常需代理；留空则不使用代理。将经子进程环境变量注入。
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <label htmlFor="javspScanDirectory" className="text-sm font-medium flex items-center gap-2">
+                    <FolderOpen className="h-4 w-4" />
+                    扫描目录
+                  </label>
+                  <Input
+                    id="javspScanDirectory"
+                    placeholder={getValues("movieDirectory") || "默认复用影片目录"}
+                    className="h-11"
+                    {...register("javspScanDirectory")}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    留空则复用上方「影片目录」。JavSP v1 仅扫描首个目录。
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <label htmlFor="javspPythonPath" className="text-sm font-medium flex items-center gap-2">
+                    <PlayCircle className="h-4 w-4" />
+                    Python 解释器路径
+                  </label>
+                  <Input
+                    id="javspPythonPath"
+                    placeholder="默认 Scraper/JavSP/.venv/Scripts/python.exe"
+                    className="h-11"
+                    {...register("javspPythonPath")}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    需 Python 3.10–3.12。留空使用内置 venv。
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <label htmlFor="javspCrawlers" className="text-sm font-medium flex items-center gap-2">
+                    <Users className="h-4 w-4" />
+                    抓取器选择
+                  </label>
+                  <Input
+                    id="javspCrawlers"
+                    placeholder="留空用默认；逗号分隔，如 javbus,javdb,javlib"
+                    className="h-11"
+                    {...register("javspCrawlers")}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    不填则使用内置默认抓取器组合。
+                  </p>
+                </div>
+
+                <Separator />
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="default"
+                    onClick={handleRunJavSp}
+                    disabled={javspRunMutation.isPending || javspProgress.data?.status === "running"}
+                    className="flex items-center gap-2"
+                  >
+                    {javspRunMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        启动中…
+                      </>
+                    ) : javspProgress.data?.status === "running" ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        刮削中…
+                      </>
+                    ) : (
+                      <>
+                        <Clapperboard className="h-4 w-4" />
+                        运行刮削
+                      </>
+                    )}
+                  </Button>
+
+                  {javspProgress.data && javspProgress.data.status !== "idle" && (
+                    <span className="text-xs text-muted-foreground">
+                      状态：
+                      {javspProgress.data.status === "running"
+                        ? "进行中"
+                        : javspProgress.data.status === "done"
+                          ? "完成"
+                          : javspProgress.data.status === "failed"
+                            ? "失败"
+                            : javspProgress.data.status}
+                      {(javspProgress.data.status === "done" || javspProgress.data.status === "failed") && (
+                        <>
+                          {" · "}成功 {javspProgress.data.ok} · 跳过 {javspProgress.data.skipped} · 失败 {javspProgress.data.failed} / 共 {javspProgress.data.total}
+                        </>
+                      )}
+                      {javspProgress.data.error ? <> · {javspProgress.data.error}</> : null}
+                    </span>
+                  )}
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
