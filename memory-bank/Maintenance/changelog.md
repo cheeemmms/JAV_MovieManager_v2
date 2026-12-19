@@ -124,12 +124,13 @@
 
 ## 四、当前工作区状态（2026-12-19 结束 session）
 
-- 当前分支：`refactor/grand-rewrite`（已跟踪 `origin/refactor/grand-rewrite`）
-- 已推送的最新代码提交：`efb47e8`（poster 裁剪修复）；此前：`b8f2b4a`（工具箱）、`6b39c06`（目录语义+自动落盘入库）、`92d9147`（去冗余重构）
+- 当前分支：`refactor/grand-rewrite` 已合并到主线 `main` 并推送至 `origin/master`；`origin/refactor/grand-rewrite` 也同步到合并前最新提交
+- 已推送的最新代码提交：`934ce1a`（校正中英文 README）；此前：`d8c039b`（搜索修复 + 数据备份导出/导入）
+- 已发布 GitHub Release `v3.0.0`（tag 指向 `934ce1a`；资源 `JAV_MovieManager_v2_v3.0.0.zip` 在独立临时目录全新编译，已校验不含 `Data/Logs/Certs`、`.db/.log/.pfx` 个人数据；SHA256 `f73df158857005627218f0cd5d40d8d26da20f054a1a77cb5efbe97ceb8f80c5`）
 - 工作区代码干净；未跟踪本地文件：`.trae/`、`.workbuddy/`、`_temp_orphan/`、`feasibility-report-javsp-integration.md`、`recon-report-filter-and-search.md`、`recon-report-infantry-domestic-movies.md`（不提交）
-- `main` 分支仍停在 `e02fd5d`（重构前基线）；合并策略待 Administrator 决定
 - 已安装到本地 `Scraper/JavSP/.venv` 但未入库的 Python 包：`playwright`、`beautifulsoup4`、`arrow`（新环境需重装）
-- 改动验证：`npm run build` / `npm run lint` / `dotnet build` / `build.ps1` 均通过；实测了名单导入、库内联动、NewMovie 扫描（vjs 7 条新作）、JavSP 刮削（MIMK-149 / MIZD-572）、移动落盘、自动入库、poster 裁剪
+- 改动验证：`npm run build` / `npm run lint` / `dotnet build` / `build.ps1` 均通过；实测了搜索、数据备份导出/导入、名单导入、库内联动、NewMovie 扫描（vjs 7 条新作）、JavSP 刮削（MIMK-149 / MIZD-572）、移动落盘、自动入库、poster 裁剪
+- 注意：重启托盘程序前需执行 `build.ps1` 更新 `publish/`；`dotnet build` / `npm run build` 只更新开发产物
 
 ---
 
@@ -145,3 +146,4 @@
 | 2026-12-19 | 阶段 R：工具箱（NewMovie 关注更新 + 内部引擎 JavSP 运行/设置/日志） |
 | 2026-12-19 | 阶段 S：扫描/落盘目录语义、自动移动入库、poster 裁剪修复；记忆库同步至当前代码 |
 | 2026-12-19 | 阶段 T：顶栏搜索修复；数据备份导出/导入（设置页）；README 双语同步当前功能与开发说明 |
+| 2026-12-19 | 阶段 U：全新编译发布 v3.0.0（GitHub Release，排除个人数据）；`refactor/grand-rewrite` 合并至主线 `main`/`origin/master` |

@@ -79,4 +79,4 @@
 | 构建脚本 | `build.ps1`：前端 `npm run build` → API `dotnet publish` 到 `publish/api`（保留 `Data`/`Logs`/`Certs`）→ 复制 `Scraper/`（含 `Engine/` 与 `JavSP/.venv`）→ 发布托盘到 `publish/` |
 | 更新脚本 | `update.ps1` 随发布产物复制到 `publish/` |
 | 运行入口 | `publish/jav-manager-tray.exe` |
-| 分支 | 当前工作在 `refactor/grand-rewrite`（已推送到 `origin/refactor/grand-rewrite`）；`main` 仍指向重构前基线 |
+| 分支 | 主线 `main`（已推送 `origin/master`）；`refactor/grand-rewrite` 已合并入主线；GitHub Release 最新为 `v3.0.0` |
