@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { fetchJson } from "@/services/api"
+import { sessionStore } from "@/lib/storage"
 
 const STORAGE_KEY = "jav-manager-shuffle"
 
@@ -9,7 +10,6 @@ interface ShuffleState {
   loading: boolean
   init: () => Promise<void>
   next: () => string | null
-  reset: () => void
 }
 
 function fisherYatesShuffle<T>(arr: T[]): T[] {
@@ -22,9 +22,9 @@ function fisherYatesShuffle<T>(arr: T[]): T[] {
 }
 
 function loadFromStorage(): { ids: string[]; index: number } | null {
+  const raw = sessionStore.get(STORAGE_KEY)
+  if (!raw) return null
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
     const parsed = JSON.parse(raw)
     if (Array.isArray(parsed.ids) && typeof parsed.index === "number") {
       return parsed
@@ -36,11 +36,7 @@ function loadFromStorage(): { ids: string[]; index: number } | null {
 }
 
 function saveToStorage(ids: string[], index: number) {
-  try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ids, index }))
-  } catch {
-    // ignore
-  }
+  sessionStore.set(STORAGE_KEY, JSON.stringify({ ids, index }))
 }
 
 export const useShuffleStore = create<ShuffleState>((set, get) => ({
@@ -80,10 +76,5 @@ export const useShuffleStore = create<ShuffleState>((set, get) => ({
     saveToStorage(ids, index + 1)
     set({ index: index + 1 })
     return id
-  },
-
-  reset: () => {
-    try { sessionStorage.removeItem(STORAGE_KEY) } catch { /* ignore */ }
-    set({ ids: [], index: 0, loading: false })
   },
 }))

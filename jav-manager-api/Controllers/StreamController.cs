@@ -5,14 +5,8 @@ namespace jav_manager_api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class StreamController : ControllerBase
+public class StreamController(StreamService _streamService) : ControllerBase
 {
-    private readonly StreamService _streamService;
-
-    public StreamController(StreamService streamService)
-    {
-        _streamService = streamService;
-    }
 
     [HttpGet("{imdbId}")]
     public IActionResult GetStream(string imdbId)
@@ -63,7 +57,7 @@ public class StreamController : ControllerBase
         var vttPath = _streamService.GetPreviewVttPath(imdbId);
         if (vttPath == null)
         {
-            if (_streamService.IsPreviewGenerationEnabled())
+            if (await _streamService.IsPreviewGenerationEnabledAsync())
                 _ = _streamService.GeneratePreviewAsync(imdbId);
             return NoContent();
         }

@@ -22,23 +22,4 @@ export interface Movie {
   tags: string[]
 }
 
-export interface MovieViewModel {
-  imdbId: string
-  title: string
-  director: string
-  studio: string
-  posterFileLocation: string
-  fanArtLocation: string
-  movieLocation: string
-  dateAdded: string
-  year: number
-  runtime: number
-  playedCount: number
-  progress: number
-  rating: number
-  favorite: boolean
-  hasNfo: boolean
-  actors: string[]
-  genres: string[]
-  tags: string[]
-}
+export type MovieViewModel = Omit<Movie, "plot" | "releaseDate" | "lastPlayedAt">

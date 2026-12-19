@@ -4,23 +4,14 @@ import { useInfiniteQuery } from "@tanstack/react-query"
 import { useNavigationType } from "react-router-dom"
 import { MovieCard } from "./MovieCard"
 import { useFilterStore } from "@/stores/filterStore"
-import { fetchJson } from "@/services/api"
+import { filterMovies } from "@/services/filterApi"
 import { saveScrollPos, loadScrollPos, clearScrollPos } from "@/lib/scrollRestore"
-import type { FilterResponse } from "@/types/filter"
 
 const PAGE_SIZE = 30
 const SCROLL_STORAGE_KEY = "jav-manager-grid-scroll"
 
-async function fetchMovies(
-  page: number,
-  pageSize: number
-): Promise<FilterResponse> {
-  const filterStore = useFilterStore.getState()
-  const body = filterStore.buildApiRequest(page, pageSize)
-  return fetchJson("/movies/filter", {
-    method: "POST",
-    body: JSON.stringify(body),
-  })
+function fetchMovies(page: number, pageSize: number) {
+  return filterMovies(useFilterStore.getState().buildApiRequest(page, pageSize))
 }
 
 /** sticky Navbar 高度（恢复时让目标行紧贴其下沿，而非被遮住） */
@@ -111,27 +102,25 @@ export function MovieGrid() {
   }, [movies, itemsPerRow])
 
   // POP 返回：按被点击影片的全局序号定位其所在行，紧贴顶栏下沿。
-  // 序号在首次渲染时读入 ref 并立即清除（一次性消费）——不能放在依赖
-  // itemsPerRow 的 useMemo 里读，否则列数随宽度测量变化时会二次读取已清空的值。
-  const savedMovieIndexRef = useRef<number | null>(null)
-  if (savedMovieIndexRef.current === null && navigationType === "POP") {
+  // 序号在首次渲染时一次性消费，之后由 state 保存，列数变化时仍可重算定位。
+  const [savedMovieIndex] = useState<number | null>(() => {
+    if (navigationType !== "POP") return null
     const saved = loadScrollPos(SCROLL_STORAGE_KEY)
-    savedMovieIndexRef.current = saved ?? 0
     clearScrollPos(SCROLL_STORAGE_KEY)
-  }
+    return saved ?? 0
+  })
 
   // offset 为负的顶栏高度（Virtuoso 默认把行对齐到窗口最顶端，会被 sticky Navbar 遮住）
   const initialTopMostItemIndex = useMemo(() => {
-    const saved = savedMovieIndexRef.current
-    if (saved && saved > 0 && itemsPerRow > 0) {
+    if (savedMovieIndex && savedMovieIndex > 0 && itemsPerRow > 0) {
       return {
-        index: Math.floor(saved / itemsPerRow),
+        index: Math.floor(savedMovieIndex / itemsPerRow),
         align: "start" as const,
         offset: -getTopBarHeight(),
       }
     }
     return 0
-  }, [itemsPerRow])
+  }, [itemsPerRow, savedMovieIndex])
 
   // PUSH 新进入时清除可能残留的旧值（如从详情页点筛选标签跳转过来）
   useEffect(() => {

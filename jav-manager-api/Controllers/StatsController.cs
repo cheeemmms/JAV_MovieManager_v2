@@ -6,16 +6,8 @@ namespace jav_manager_api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class StatsController : ControllerBase
+public class StatsController(StatsService _statsService, WatchedMovieService _watchedMovieService) : ControllerBase
 {
-    private readonly StatsService _statsService;
-    private readonly WatchedMovieService _watchedMovieService;
-
-    public StatsController(StatsService statsService, WatchedMovieService watchedMovieService)
-    {
-        _statsService = statsService;
-        _watchedMovieService = watchedMovieService;
-    }
 
     [HttpGet("dashboard")]
     public async Task<ActionResult<StatsResponse>> GetDashboard()

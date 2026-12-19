@@ -1,287 +1,45 @@
-import { useState, useCallback, useRef, useEffect, useMemo } from "react"
-import { useParams, useNavigate } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
+import { useParams } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import { ArrowLeft, Heart, AlertTriangle } from "lucide-react"
-import { toast } from "sonner"
 import { ArtPlayerWrapper } from "./ArtPlayerWrapper"
 import { NativeVideoPlayer } from "./NativeVideoPlayer"
 import { MovieCard } from "@/components/movies/MovieCard"
-import { useMovie, useToggleFavorite } from "@/services/movieService"
-import { fetchJson, getMediaUrl } from "@/services/api"
-import { useSettings } from "@/services/settingsService"
-import { usePlayerStore } from "@/stores/playerStore"
-import { usePlaybackRecording } from "@/hooks/usePlaybackRecording"
-import { isIOS } from "@/lib/utils"
-import type { MovieViewModel } from "@/types/movie"
-import type Artplayer from "artplayer"
+import { useMovie } from "@/services/movieService"
+import { getMediaUrl } from "@/services/api"
+import { useMoviePlayback } from "./useMoviePlayback"
+import { useSameActorMovies } from "./useSameActorMovies"
+import { usePreviewGeneration } from "./usePreviewGeneration"
 
 export function VideoPlayer() {
   const { imdbId } = useParams<{ imdbId: string }>()
-  const navigate = useNavigate()
   const { data: movie, isLoading, isError } = useMovie(imdbId ?? "")
-  const toggleFavorite = useToggleFavorite()
-  const { setCurrent, setPlaying, setProgress } = usePlayerStore()
-  const art = useRef<Artplayer | null>(null)
-  const nativeVideoRef = useRef<HTMLVideoElement | null>(null)
-  const isIosDevice = useMemo(() => isIOS(), [])
-  const hasStartedRecordingRef = useRef(false)
-  const [dismissedFor, setDismissedFor] = useState<string | null>(null)
-  const [hevcWarning, setHevcWarning] = useState(false)
-  const [videoError, setVideoError] = useState("")
-  const progressRef = useRef(0)
-  const hasCheckedHevcRef = useRef(false)
+  const {
+    nativeVideoRef,
+    isIosDevice,
+    showResumePrompt,
+    hevcWarning,
+    videoError,
+    setVideoError,
+    handleVideoError,
+    handleReady,
+    handleResume,
+    handleStartFromBeginning,
+    handleTimeUpdate,
+    handleNativeFirstPlay,
+    handleEnded,
+    handleBack,
+    handleToggleFavorite,
+  } = useMoviePlayback(imdbId, movie)
 
   const primaryActor = movie?.actors?.[0] ?? null
-
-  const { data: sameActorMovies } = useQuery({
-    queryKey: ["movies", "sameActor", primaryActor, imdbId],
-    queryFn: async () => {
-      if (!primaryActor) return []
-      try {
-        const data = await fetchJson<{ items: MovieViewModel[] }>("/movies/filter", {
-          method: "POST",
-          body: JSON.stringify({
-            searchTerm: "",
-            actors: [primaryActor],
-            genres: [],
-            tags: [],
-            directors: [],
-            studios: [],
-            yearFrom: null,
-            yearTo: null,
-            heightFrom: null,
-            heightTo: null,
-            cups: [],
-            ageFrom: null,
-            ageTo: null,
-            ratingFrom: null,
-            playedMin: null,
-            playedMax: null,
-            favoriteOnly: false,
-            isAndOperator: false,
-            sortBy: "dateAdded",
-            sortOrder: "desc",
-            page: 1,
-            pageSize: 50,
-          }),
-        })
-        return data.items.filter((m) => m.imdbId !== imdbId)
-      } catch {
-        return []
-      }
-    },
-    enabled: !!primaryActor && !!imdbId,
-    staleTime: 60_000,
-  })
+  const { data: sameActorMovies } = useSameActorMovies(primaryActor, imdbId)
+  usePreviewGeneration(imdbId)
 
   const streamUrl = getMediaUrl(`/stream/${imdbId}`)
   const subtitleUrl = getMediaUrl(`/stream/${imdbId}/subtitle`)
-  const isTouchDevice = !window.matchMedia("(hover: hover)").matches
-  const previewUrl = getMediaUrl(`/stream/${imdbId}/preview.vtt`)
   const posterUrl = movie?.posterFileLocation
     ? getMediaUrl(`/image/poster/${imdbId}`)
     : ""
-
-  const { startRecording, endRecording } = usePlaybackRecording(imdbId ?? "")
-  const { data: settings } = useSettings()
-
-  useEffect(() => {
-    if (imdbId) setCurrent(imdbId)
-    hasStartedRecordingRef.current = false
-    return () => {
-      setCurrent(null)
-      setPlaying(false)
-      setProgress(0)
-    }
-  }, [imdbId, setCurrent, setPlaying, setProgress])
-
-  useEffect(() => {
-    const previewEnabled = !settings || settings.PreviewGenerationEnabled !== "false"
-    const currentImdbId = imdbId
-    if (!previewEnabled || !currentImdbId || isTouchDevice) return
-
-    let toastId: string | number | undefined
-    let pollTimer: ReturnType<typeof setInterval> | undefined
-    let aborted = false
-
-    const pollProgress = async () => {
-      if (aborted) return
-      try {
-        const statusUrl = getMediaUrl(`/stream/${currentImdbId}/preview-status`)
-        const res = await fetch(statusUrl)
-        if (!res.ok) return
-        const data = await res.json() as { status: string; progress: number; error?: string }
-
-        if (data.status === "generating") {
-          if (!toastId) {
-            toastId = toast.loading(`正在生成预览缩略图... ${data.progress}%`)
-          } else {
-            toast.loading(`正在生成预览缩略图... ${data.progress}%`, { id: toastId })
-          }
-        } else if (data.status === "completed") {
-          if (pollTimer) clearInterval(pollTimer)
-          pollTimer = undefined
-          if (toastId) {
-            toast.success("预览缩略图已生成", { id: toastId })
-          } else {
-            toast.success("预览缩略图已生成")
-          }
-        } else if (data.status === "failed") {
-          if (pollTimer) clearInterval(pollTimer)
-          pollTimer = undefined
-          if (toastId) toast.dismiss(toastId)
-          toastId = undefined
-        }
-      } catch {
-        // ignore
-      }
-    }
-
-    const trigger = async () => {
-      try {
-        const res = await fetch(previewUrl)
-        if (res.status === 204) {
-          pollProgress()
-          pollTimer = setInterval(pollProgress, 1500)
-        }
-      } catch {
-        // ignore
-      }
-    }
-
-    trigger()
-
-    return () => {
-      aborted = true
-      if (pollTimer) clearInterval(pollTimer)
-      if (toastId) toast.dismiss(toastId)
-    }
-  }, [previewUrl, settings, imdbId])
-
-  const showResumePrompt = dismissedFor !== imdbId && movie != null && movie.progress > 0 && movie.progress < 95
-
-  const checkHEVCSupport = useCallback(() => {
-    if (hasCheckedHevcRef.current) return
-    hasCheckedHevcRef.current = true
-    const video = document.createElement("video")
-    const supported = video.canPlayType('video/mp4; codecs="hvc1.1.6.L153.b0"') !== ""
-      || video.canPlayType('video/mp4; codecs="hev1.1.6.L153.b0"') !== ""
-    if (!supported) setHevcWarning(true)
-  }, [])
-
-  const handleVideoError = useCallback((error: string) => {
-    if (error.includes("code 4") || error.includes("EXTERNAL_RENDERER") || error.includes("SRC_NOT_SUPPORTED")) {
-      setVideoError("该视频为 H.265/HEVC 编码，移动端浏览器通常不支持。请在电脑端播放，或改用支持 HEVC 的播放器。")
-    } else {
-      setVideoError(error)
-    }
-  }, [])
-
-  const handleReady = useCallback((player: Artplayer) => {
-    art.current = player
-    setVideoError("")
-    checkHEVCSupport()
-    startRecording()
-  }, [checkHEVCSupport, startRecording])
-
-  const handleResume = useCallback(() => {
-    if (isIosDevice) {
-      const video = nativeVideoRef.current
-      if (video && movie) {
-        video.currentTime = (movie.progress / 100) * (video.duration || 0)
-        video.play().catch(() => { /* user gesture required state already satisfied */ })
-      }
-    } else if (art.current && movie) {
-      const seekTime = (movie.progress / 100) * art.current.duration
-      art.current.seek = seekTime
-      art.current.play()
-    }
-    setDismissedFor(imdbId ?? null)
-  }, [movie, imdbId, isIosDevice])
-
-  const handleStartFromBeginning = useCallback(() => {
-    setDismissedFor(imdbId ?? null)
-  }, [imdbId])
-
-  const handleTimeUpdate = useCallback((currentTime: number, duration: number) => {
-    const pct = duration > 0 ? (currentTime / duration) * 100 : 0
-    progressRef.current = pct
-    setProgress(pct)
-  }, [setProgress])
-
-  const handleNativeFirstPlay = useCallback(() => {
-    if (!hasStartedRecordingRef.current) {
-      hasStartedRecordingRef.current = true
-      setVideoError("")
-      startRecording()
-    }
-  }, [startRecording])
-
-  const handlePlay = useCallback(() => setPlaying(true), [setPlaying])
-  const handlePause = useCallback(() => setPlaying(false), [setPlaying])
-
-  const handleEnded = useCallback(() => {
-    setPlaying(false)
-    setProgress(100)
-    endRecording(100)
-  }, [setPlaying, setProgress, endRecording])
-
-  const handleBack = useCallback(() => {
-    endRecording(progressRef.current)
-    // POP 返回详情页，保持 网格→详情→播放 的完整后退链；直接打开时回退到详情页
-    if (window.history.length > 1) navigate(-1)
-    else navigate(`/movie/${imdbId}`)
-  }, [navigate, endRecording, imdbId])
-
-  const handleToggleFavorite = useCallback(() => {
-    if (imdbId) {
-      toggleFavorite.mutate(imdbId, {
-        onSuccess: (data) => {
-          toast.success(
-            data.favorite ? "已加入收藏" : "已取消收藏"
-          )
-        },
-        onError: () => {
-          toast.error("收藏状态更新失败")
-        },
-      })
-    }
-  }, [imdbId, toggleFavorite])
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!art.current) return
-      const target = e.target as HTMLElement
-      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return
-
-      switch (e.key) {
-        case " ":
-          e.preventDefault()
-          art.current.toggle()
-          break
-        case "ArrowLeft":
-          e.preventDefault()
-          art.current.seek = Math.max(0, art.current.currentTime - 10)
-          break
-        case "ArrowRight":
-          e.preventDefault()
-          art.current.seek = art.current.currentTime + 10
-          break
-        case "f":
-        case "F":
-          e.preventDefault()
-          art.current.fullscreen = true
-          break
-        case "Escape":
-          handleBack()
-          break
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [handleBack])
 
   if (isLoading) {
     return (
@@ -325,8 +83,6 @@ export function VideoPlayer() {
               autoPlay={false}
               onFirstPlay={handleNativeFirstPlay}
               onTimeUpdate={handleTimeUpdate}
-              onPlay={handlePlay}
-              onPause={handlePause}
               onEnded={handleEnded}
               onError={handleVideoError}
             />
@@ -339,8 +95,6 @@ export function VideoPlayer() {
               autoplay={!showResumePrompt}
               onReady={handleReady}
               onTimeUpdate={handleTimeUpdate}
-              onPlay={handlePlay}
-              onPause={handlePause}
               onEnded={handleEnded}
               onError={handleVideoError}
             />

@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { ArrowLeft, ArrowDown, ArrowUp, ArrowUpDown, History, Download } from "lucide-react"
-import * as XLSX from "xlsx"
 import { useWatchlist } from "@/services/statsService"
+import { exportWatchlistToXlsx, formatDate } from "@/lib/watchlistExport"
 import type { WatchlistFilter } from "@/types/stats"
 
 const filterLabels: Record<WatchlistFilter, string> = {
@@ -22,9 +22,32 @@ function formatDuration(totalSec: number): string {
   return `${m} 分钟`
 }
 
-function formatDate(iso: string): string {
-  if (!iso) return "—"
-  return iso.slice(0, 10)
+interface SortableThProps {
+  label: string
+  k: SortKey
+  sortKey: SortKey | null
+  sortDir: SortDir
+  onSort: (key: SortKey) => void
+}
+
+function SortableTh({ label, k, sortKey, sortDir, onSort }: SortableThProps) {
+  return (
+    <th
+      onClick={() => onSort(k)}
+      className="cursor-pointer select-none whitespace-nowrap border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold hover:bg-muted"
+    >
+      <span className="inline-flex items-center gap-1">
+        {label}
+        {sortKey !== k ? (
+          <ArrowUpDown className="h-3 w-3 text-muted-foreground/50" />
+        ) : sortDir === "desc" ? (
+          <ArrowDown className="h-3 w-3 text-primary" />
+        ) : (
+          <ArrowUp className="h-3 w-3 text-primary" />
+        )}
+      </span>
+    </th>
+  )
 }
 
 export function WatchlistPage() {
@@ -53,44 +76,6 @@ export function WatchlistPage() {
     }
   }
 
-  // 导出当前筛选 + 排序后的视图为 .xlsx（仅前端，无需额外请求）
-  const handleExport = () => {
-    if (sorted.length === 0) return
-    const rows = sorted.map((item) => ({
-      番号: item.imdbId,
-      片名: item.title || "未知片名",
-      演员: item.actors.map((a) => a.name).join(", "),
-      播放次数: item.playCount,
-      累计时长_分钟: Math.round(item.totalDurationSec / 60),
-      首次观看: formatDate(item.firstWatchedAt),
-      最后观看: formatDate(item.lastWatchedAt),
-      状态: item.inLibrary ? "在库" : "已删",
-    }))
-    const ws = XLSX.utils.json_to_sheet(rows)
-    const wb = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(wb, ws, "观影片单")
-    const stamp = new Date().toISOString().slice(0, 10)
-    XLSX.writeFile(wb, `WatchedMovies_${filter}_${stamp}.xlsx`)
-  }
-
-  const SortableTh = ({ label, k, className = "" }: { label: string; k: SortKey; className?: string }) => (
-    <th
-      onClick={() => toggleSort(k)}
-      className={`cursor-pointer select-none whitespace-nowrap border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold hover:bg-muted ${className}`}
-    >
-      <span className="inline-flex items-center gap-1">
-        {label}
-        {sortKey !== k ? (
-          <ArrowUpDown className="h-3 w-3 text-muted-foreground/50" />
-        ) : sortDir === "desc" ? (
-          <ArrowDown className="h-3 w-3 text-primary" />
-        ) : (
-          <ArrowUp className="h-3 w-3 text-primary" />
-        )}
-      </span>
-    </th>
-  )
-
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-6 md:px-6 md:py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -112,7 +97,7 @@ export function WatchlistPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={handleExport}
+            onClick={() => exportWatchlistToXlsx(sorted, filter)}
             disabled={sorted.length === 0 || isLoading}
             className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-sm font-medium shadow-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
             title="导出当前视图为 .xlsx"
@@ -159,8 +144,8 @@ export function WatchlistPage() {
                 <th className="whitespace-nowrap border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">番号</th>
                 <th className="border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">片名</th>
                 <th className="border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">演员</th>
-                <SortableTh label="播放次数" k="playCount" />
-                <SortableTh label="观看时长" k="totalDurationSec" />
+                <SortableTh label="播放次数" k="playCount" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                <SortableTh label="观看时长" k="totalDurationSec" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <th className="whitespace-nowrap border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">首次观看</th>
                 <th className="whitespace-nowrap border border-border bg-muted/70 px-3 py-2 text-left text-xs font-semibold">最后观看</th>
               </tr>

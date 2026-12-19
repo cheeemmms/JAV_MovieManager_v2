@@ -6,14 +6,8 @@ namespace jav_manager_api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class TagsController : ControllerBase
+public class TagsController(AppDbContext _context) : ControllerBase
 {
-    private readonly AppDbContext _context;
-
-    public TagsController(AppDbContext context)
-    {
-        _context = context;
-    }
 
     [HttpGet]
     public async Task<ActionResult> GetAll()

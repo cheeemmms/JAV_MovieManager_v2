@@ -6,14 +6,8 @@ using Serilog;
 
 namespace jav_manager_api.Services;
 
-public class ActorService
+public class ActorService(AppDbContext _context)
 {
-    private readonly AppDbContext _context;
-
-    public ActorService(AppDbContext context)
-    {
-        _context = context;
-    }
 
     public async Task<List<ActorViewModel>> GetAllAsync()
     {
@@ -28,11 +22,6 @@ public class ActorService
             .OrderBy(a => a.Name)
             .ToListAsync();
         return actors.Select(a => MapToViewModel(a)).ToList();
-    }
-
-    public async Task<List<string>> GetAllNamesAsync()
-    {
-        return await _context.Actors.OrderBy(a => a.Name).Select(a => a.Name).ToListAsync();
     }
 
     public async Task<List<string>> GetNamesByRangeAsync(int heightLower, int heightUpper, string cupLower, string cupUpper, int age)

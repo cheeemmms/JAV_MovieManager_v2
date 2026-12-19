@@ -5,38 +5,26 @@ namespace jav_manager_api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class DirectorsController : ControllerBase
+public class DirectorsController(MovieQueryService _query) : ControllerBase
 {
-    private readonly MovieService _movieService;
-
-    public DirectorsController(MovieService movieService)
-    {
-        _movieService = movieService;
-    }
 
     [HttpGet]
     public async Task<ActionResult> GetAll()
     {
-        var directors = await _movieService.GetAllDirectorsAsync();
+        var directors = await _query.GetAllDirectorsAsync();
         return Ok(directors);
     }
 }
 
 [ApiController]
 [Route("api/[controller]")]
-public class StudiosController : ControllerBase
+public class StudiosController(MovieQueryService _query) : ControllerBase
 {
-    private readonly MovieService _movieService;
-
-    public StudiosController(MovieService movieService)
-    {
-        _movieService = movieService;
-    }
 
     [HttpGet]
     public async Task<ActionResult> GetAll()
     {
-        var studios = await _movieService.GetAllStudiosAsync();
+        var studios = await _query.GetAllStudiosAsync();
         return Ok(studios);
     }
 }

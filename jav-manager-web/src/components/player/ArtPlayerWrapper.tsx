@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import Artplayer from "artplayer"
 import type { Option } from "artplayer"
 import { API_BASE } from "@/lib/constants"
+import { getToken } from "@/lib/authToken"
 
 interface ArtPlayerWrapperProps {
   imdbId: string
@@ -10,8 +11,6 @@ interface ArtPlayerWrapperProps {
   subtitleUrl?: string
   autoplay?: boolean
   onTimeUpdate?: (currentTime: number, duration: number) => void
-  onPlay?: () => void
-  onPause?: () => void
   onEnded?: () => void
   onReady?: (art: Artplayer) => void
   onError?: (error: string) => void
@@ -32,28 +31,24 @@ export function ArtPlayerWrapper({
   subtitleUrl,
   autoplay = false,
   onTimeUpdate,
-  onPlay,
-  onPause,
   onEnded,
   onReady,
   onError,
 }: ArtPlayerWrapperProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const artRef = useRef<Artplayer | null>(null)
-  const callbacksRef = useRef({ onTimeUpdate, onPlay, onPause, onEnded, onReady, onError })
-  const [thumbConfig, setThumbConfig] = useState<ThumbConfig | null>(null)
+  const callbacksRef = useRef({ onTimeUpdate, onEnded, onReady, onError })
+  const [thumbState, setThumbState] = useState<{ imdbId: string; config: ThumbConfig } | null>(null)
+  const thumbConfig = thumbState?.imdbId === imdbId ? thumbState.config : null
 
   useEffect(() => {
-    callbacksRef.current = { onTimeUpdate, onPlay, onPause, onEnded, onReady, onError }
+    callbacksRef.current = { onTimeUpdate, onEnded, onReady, onError }
   })
 
   useEffect(() => {
-    setThumbConfig(null)
     if (!imdbId) return
 
-    const token = (() => {
-      try { return localStorage.getItem("jav-manager-auth-token") } catch { return null }
-    })()
+    const token = getToken()
     const tokenParam = token ? `?token=${encodeURIComponent(token)}` : ""
     const infoUrl = `${API_BASE}/stream/${imdbId}/preview-info${tokenParam}`
 
@@ -65,12 +60,15 @@ export function ArtPlayerWrapper({
       })
       .then((data) => {
         if (!data || controller.signal.aborted) return
-        setThumbConfig({
-          url: `${API_BASE}/stream/${imdbId}/preview.jpg${tokenParam}`,
-          number: data.number,
-          width: data.width,
-          height: data.height,
-          column: data.column,
+        setThumbState({
+          imdbId,
+          config: {
+            url: `${API_BASE}/stream/${imdbId}/preview.jpg${tokenParam}`,
+            number: data.number,
+            width: data.width,
+            height: data.height,
+            column: data.column,
+          },
         })
       })
       .catch(() => {})
@@ -134,8 +132,6 @@ export function ArtPlayerWrapper({
     const handleTimeUpdate = () => {
       callbacksRef.current.onTimeUpdate?.(art.currentTime, art.duration)
     }
-    const handlePlay = () => callbacksRef.current.onPlay?.()
-    const handlePause = () => callbacksRef.current.onPause?.()
     const handleEnded = () => callbacksRef.current.onEnded?.()
     const handleError = (error: Error) => {
       const msg = error ? `视频错误：${error.message}` : "视频加载失败"
@@ -143,8 +139,6 @@ export function ArtPlayerWrapper({
     }
 
     art.on("video:timeupdate", handleTimeUpdate)
-    art.on("video:play", handlePlay)
-    art.on("video:pause", handlePause)
     art.on("video:ended", handleEnded)
     art.on("video:error", handleError)
 

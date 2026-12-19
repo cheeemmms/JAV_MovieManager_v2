@@ -7,16 +7,11 @@ namespace jav_manager_api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class ImageController : ControllerBase
+public class ImageController(
+    AppDbContext _context,
+    PreviewThumbnailService _previewService,
+    SettingsStore _settings) : ControllerBase
 {
-    private readonly AppDbContext _context;
-    private readonly PreviewThumbnailService _previewService;
-
-    public ImageController(AppDbContext context, PreviewThumbnailService previewService)
-    {
-        _context = context;
-        _previewService = previewService;
-    }
 
     [HttpGet("poster/{imdbId}")]
     public async Task<IActionResult> GetPoster(string imdbId)
@@ -58,15 +53,14 @@ public class ImageController : ControllerBase
     [HttpGet("actor/{name}")]
     public async Task<IActionResult> GetActorPhoto(string name)
     {
-        var setting = await _context.UserSettings
-            .FirstOrDefaultAsync(s => s.Key == "ActorPhotoDirectory");
-        if (setting == null || string.IsNullOrEmpty(setting.Value))
+        var photoDir = await _settings.GetAsync("ActorPhotoDirectory");
+        if (string.IsNullOrEmpty(photoDir))
             return NoContent();
 
-        var filePath = Path.Combine(setting.Value, $"{name}.jpg");
+        var filePath = Path.Combine(photoDir, $"{name}.jpg");
         if (!System.IO.File.Exists(filePath))
         {
-            filePath = Path.Combine(setting.Value, $"{name}.png");
+            filePath = Path.Combine(photoDir, $"{name}.png");
         }
         return ServeImage(filePath);
     }

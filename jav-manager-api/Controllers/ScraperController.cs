@@ -1,40 +1,23 @@
 using System.IO;
-using jav_manager_api.Data;
 using jav_manager_api.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Serilog;
 
 namespace jav_manager_api.Controllers;
 
 [ApiController]
 [Route("api/scraper")]
-public class ScraperController : ControllerBase
+public class ScraperController(SettingsStore _settings, JavScraperService _javScraperService) : ControllerBase
 {
-    private readonly AppDbContext _context;
-    private readonly JavScraperService _javScraperService;
-
-    public ScraperController(AppDbContext context, JavScraperService javScraperService)
-    {
-        _context = context;
-        _javScraperService = javScraperService;
-    }
-
-    private async Task<string?> GetSetting(string key)
-    {
-        var s = await _context.UserSettings.FirstOrDefaultAsync(s => s.Key == key);
-        return s?.Value;
-    }
 
     [HttpPost("javsp/run")]
     public async Task<ActionResult> RunJavSp()
     {
-        var enabled = await GetSetting("JavSP:Enabled");
-        if (enabled == null || !bool.TryParse(enabled, out var isEnabled) || !isEnabled)
+        if (!await _settings.GetBoolAsync("JavSP:Enabled"))
             return BadRequest(new { error = "JavSP 刮削未启用，请先在设置中开启。" });
 
-        var movieDir = await GetSetting("MovieDirectory");
-        var scanDirSetting = (await GetSetting("JavSP:ScanDirectory")) ?? movieDir;
+        var movieDir = await _settings.GetAsync("MovieDirectory");
+        var scanDirSetting = (await _settings.GetAsync("JavSP:ScanDirectory")) ?? movieDir;
         if (string.IsNullOrWhiteSpace(scanDirSetting))
             return BadRequest(new { error = "扫描目录为空，请设置影片目录或 JavSP 扫描目录。" });
 
@@ -50,13 +33,10 @@ public class ScraperController : ControllerBase
         if (!Directory.Exists(scanDir))
             return BadRequest(new { error = $"扫描目录不存在: {scanDir}" });
 
-        var proxyPort = (await GetSetting("JavSP:ProxyPort")) ?? "";
-        var pythonPath = (await GetSetting("JavSP:PythonPath")) ?? "";
-        var crawlers = (await GetSetting("JavSP:CrawlerSelection")) ?? "";
-
-        var includeNoMetadata = true;
-        var noMeta = await GetSetting("ScanNoMetadataMovies");
-        if (noMeta != null && bool.TryParse(noMeta, out var v)) includeNoMetadata = v;
+        var proxyPort = (await _settings.GetAsync("JavSP:ProxyPort")) ?? "";
+        var pythonPath = (await _settings.GetAsync("JavSP:PythonPath")) ?? "";
+        var crawlers = (await _settings.GetAsync("JavSP:CrawlerSelection")) ?? "";
+        var includeNoMetadata = await _settings.GetBoolAsync("ScanNoMetadataMovies", true);
 
         var config = new JavSpRunConfig
         {

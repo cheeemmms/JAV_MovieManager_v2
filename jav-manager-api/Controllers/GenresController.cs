@@ -6,14 +6,8 @@ namespace jav_manager_api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class GenresController : ControllerBase
+public class GenresController(AppDbContext _context) : ControllerBase
 {
-    private readonly AppDbContext _context;
-
-    public GenresController(AppDbContext context)
-    {
-        _context = context;
-    }
 
     [HttpGet]
     public async Task<ActionResult> GetAll()

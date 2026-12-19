@@ -1,20 +1,12 @@
-import * as React from "react"
+import type * as React from "react"
 import * as SliderPrimitive from "@radix-ui/react-slider"
-
 import { cn } from "@/lib/utils"
 
-const Slider = React.forwardRef<
-  React.ComponentRef<typeof SliderPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root>
->(({ className, ...props }, ref) => {
+export function Slider({ className, ...props }: React.ComponentProps<typeof SliderPrimitive.Root>) {
   const values = props.value ?? props.defaultValue ?? [0]
   return (
     <SliderPrimitive.Root
-      ref={ref}
-      className={cn(
-        "relative flex w-full touch-none select-none items-center",
-        className
-      )}
+      className={cn("relative flex w-full touch-none select-none items-center", className)}
       {...props}
     >
       <SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-primary/20">
@@ -28,7 +20,4 @@ const Slider = React.forwardRef<
       ))}
     </SliderPrimitive.Root>
   )
-})
-Slider.displayName = SliderPrimitive.Root.displayName
-
-export { Slider }
+}

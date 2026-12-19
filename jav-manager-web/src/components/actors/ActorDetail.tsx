@@ -1,61 +1,12 @@
 import { useEffect, useState } from "react"
 import { useParams, useNavigate, useNavigationType } from "react-router-dom"
-import { ArrowLeft, Heart, Star, Film, Play, Clock, Calendar, Flame, ArrowUpDown } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { MovieCard } from "@/components/movies/MovieCard"
 import { useActorDetail, useActorStats, useActorMovies } from "@/services/actorService"
 import { useFilterStore } from "@/stores/filterStore"
-import { getMediaUrl } from "@/services/api"
 import { saveScrollPos, loadScrollPos, clearScrollPos } from "@/lib/scrollRestore"
-
-function formatDuration(seconds: number): string {
-  const hours = Math.floor(seconds / 3600)
-  const minutes = Math.floor((seconds % 3600) / 60)
-  if (hours > 0 && minutes > 0) return `${hours} 小时 ${minutes} 分钟`
-  if (hours > 0) return `${hours} 小时`
-  return `${minutes} 分钟`
-}
-
-function relativeTime(dateStr: string | null): string {
-  if (!dateStr) return "从未观看"
-  const date = new Date(dateStr)
-  const now = new Date()
-  const diffMs = now.getTime() - date.getTime()
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-  if (diffDays === 0) return "今天"
-  if (diffDays === 1) return "昨天"
-  if (diffDays < 30) return `${diffDays} 天前`
-  const diffMonths = Math.floor(diffDays / 30)
-  if (diffMonths < 12) return `${diffMonths} 个月前`
-  return `${Math.floor(diffMonths / 12)} 年前`
-}
-
-function calcAge(dateofBirth: string): number | null {
-  if (!dateofBirth) return null
-  const match = dateofBirth.match(/^(\d{4})-(\d{2})-(\d{2})/)
-  if (!match) return null
-  const birth = new Date(parseInt(match[1]), parseInt(match[2]) - 1, parseInt(match[3]))
-  const now = new Date()
-  let age = now.getFullYear() - birth.getFullYear()
-  if (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) {
-    age--
-  }
-  return age
-}
-
-const SCORE_KEYS: { key: string; label: string }[] = [
-  { key: "looks", label: "颜值" },
-  { key: "body", label: "身材" },
-  { key: "sexAppeal", label: "魅力" },
-  { key: "overall", label: "综合" },
-]
-
-const SORT_OPTIONS = [
-  { value: "dateAdded", label: "入库时间" },
-  { value: "year", label: "年份" },
-  { value: "rating", label: "评分" },
-  { value: "playedCount", label: "播放次数" },
-]
+import { ActorProfile } from "./ActorProfile"
+import { ActorMoviesSection } from "./ActorMoviesSection"
 
 export function ActorDetail() {
   const { name } = useParams<{ name: string }>()
@@ -109,18 +60,11 @@ export function ActorDetail() {
     )
   }
 
-  const scores = SCORE_KEYS
-    .map((sk) => parseFloat(actor[sk.key as keyof typeof actor] as string || "0"))
-    .filter((s) => s > 0)
-  const avgScore = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : null
-
   const handleFilterClick = () => {
     useFilterStore.getState().setFilter("actors", [name!])
     window.scrollTo(0, 0)
     navigate("/")
   }
-
-  const movies = moviesData?.items ?? []
 
   return (
     <div className="min-h-screen bg-background">
@@ -133,175 +77,15 @@ export function ActorDetail() {
           返回
         </button>
 
-        <div className="flex flex-col md:flex-row gap-5 md:gap-6 mb-8">
-          <div className="shrink-0 flex md:block justify-center">
-            <img
-              src={getMediaUrl(`/image/actor/${encodeURIComponent(actor.name)}`)}
-              alt={actor.name}
-              className="w-28 h-40 md:w-32 md:h-44 rounded-[var(--radius)] object-cover bg-muted shadow-md"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = ""
-                ;(e.target as HTMLImageElement).className = "w-28 h-40 md:w-32 md:h-44 rounded-[var(--radius)] bg-muted shadow-md flex items-center justify-center text-muted-foreground text-sm"
-              }}
-            />
-          </div>
+        <ActorProfile actor={actor} stats={stats} onFilterClick={handleFilterClick} />
 
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2">
-              <h1 className="text-xl md:text-2xl font-bold truncate">{actor.name}</h1>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="shrink-0"
-                onClick={() => handleFilterClick()}
-                title="按该演员筛选影片"
-              >
-                <Film className="h-5 w-5" />
-              </Button>
-            </div>
-
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              {actor.dateofBirth && (
-                <span>
-                  出生：{actor.dateofBirth}
-                  {calcAge(actor.dateofBirth) != null && ` (${calcAge(actor.dateofBirth)} 岁)`}
-                </span>
-              )}
-              {actor.height && <span>{actor.height}</span>}
-              {actor.cup && <span>{actor.cup}</span>}
-            </div>
-
-            {(actor.bust || actor.waist || actor.hips) && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {actor.bust && `胸围：${actor.bust}`}
-                {actor.waist && ` · 腰围：${actor.waist}`}
-                {actor.hips && ` · 臀围：${actor.hips}`}
-              </p>
-            )}
-
-            {scores.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-3">
-                {SCORE_KEYS.map((sk) => {
-                  const val = parseFloat(actor[sk.key as keyof typeof actor] as string || "0")
-                  if (val <= 0) return null
-                  return (
-                    <div key={sk.key} className="text-center">
-                      <div className="text-xs text-muted-foreground">{sk.label}</div>
-                      <div className="text-lg font-bold text-[var(--brand-500)]">{val}</div>
-                    </div>
-                  )
-                })}
-                {avgScore != null && (
-                  <div className="text-center">
-                    <div className="text-xs text-muted-foreground">均分</div>
-                    <div className="text-lg font-bold text-[var(--brand-500)]">{avgScore.toFixed(1)}</div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {actor.lastUpdated && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                更新于：{actor.lastUpdated}
-              </p>
-            )}
-
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-1">
-                <Film className="h-3.5 w-3.5" />
-                {stats ? `${stats.movieCount} 部作品` : `${actor.movieCount} 部作品`}
-              </span>
-              {stats && stats.totalPlayCount > 0 && (
-                <span className="inline-flex items-center gap-1">
-                  <Play className="h-3.5 w-3.5" />
-                  {stats.totalPlayCount} 次播放
-                </span>
-              )}
-              {stats && stats.totalDuration > 0 && (
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5" />
-                  {formatDuration(stats.totalDuration)}
-                </span>
-              )}
-              {stats && stats.averageRating > 0 && (
-                <span className="inline-flex items-center gap-1">
-                  <Star className="h-3.5 w-3.5 text-[var(--brand-500)]" />
-                  {stats.averageRating}
-                </span>
-              )}
-              {stats && stats.favoriteMovieCount > 0 && (
-                <span className="inline-flex items-center gap-1">
-                  <Heart className="h-3.5 w-3.5 text-destructive" />
-                  {stats.favoriteMovieCount} 部收藏
-                </span>
-              )}
-              {stats && stats.lastPlayedAt && (
-                <span className="inline-flex items-center gap-1">
-                  <Calendar className="h-3.5 w-3.5" />
-                  {relativeTime(stats.lastPlayedAt)}
-                </span>
-              )}
-              {stats && stats.monthlyPlayCount > 0 && (
-                <span className="inline-flex items-center gap-1">
-                  <Flame className="h-3.5 w-3.5" />
-                  {stats.monthlyPlayCount} 次/月
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="border-t pt-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold">
-              作品
-              {movies.length > 0 && (
-                <span className="ml-2 text-sm font-normal text-muted-foreground">({movies.length})</span>
-              )}
-            </h2>
-            <div className="flex items-center gap-1 text-xs">
-              <ArrowUpDown className="h-3 w-3 text-muted-foreground" />
-              {SORT_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => setSortBy(opt.value)}
-                  className={`px-2 py-1 rounded transition-colors ${
-                    sortBy === opt.value
-                      ? "bg-primary/10 text-primary font-medium"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {moviesLoading && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="aspect-[2/3] animate-pulse rounded-lg bg-muted" />
-              ))}
-            </div>
-          )}
-
-          {!moviesLoading && movies.length === 0 && (
-            <p className="text-muted-foreground text-sm py-8 text-center">未找到影片</p>
-          )}
-
-          {!moviesLoading && movies.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-              {movies.map((movie, index) => (
-                <MovieCard
-                  key={movie.imdbId}
-                  movie={movie}
-                  index={index}
-                  onNavigateStart={() => saveScrollPos(scrollKey, window.scrollY)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+        <ActorMoviesSection
+          movies={moviesData?.items ?? []}
+          loading={moviesLoading}
+          sortBy={sortBy}
+          onSortChange={setSortBy}
+          onNavigateStart={() => saveScrollPos(scrollKey, window.scrollY)}
+        />
       </div>
     </div>
   )

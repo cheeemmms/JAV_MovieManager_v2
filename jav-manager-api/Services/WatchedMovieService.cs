@@ -9,14 +9,8 @@ namespace jav_manager_api.Services;
 /// 观影片单（只增不减的快照表）的记录与查询。
 /// 播放开始时 upsert 快照；进度上报时累加观看时长。
 /// </summary>
-public class WatchedMovieService
+public class WatchedMovieService(AppDbContext _context)
 {
-    private readonly AppDbContext _context;
-
-    public WatchedMovieService(AppDbContext context)
-    {
-        _context = context;
-    }
 
     private static string Now() => DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss");
 

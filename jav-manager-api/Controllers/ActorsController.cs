@@ -6,18 +6,11 @@ namespace jav_manager_api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class ActorsController : ControllerBase
+public class ActorsController(
+    ActorService _actorService,
+    ScrapeService _scrapeService,
+    ActorAvatarSyncService _avatarSyncService) : ControllerBase
 {
-    private readonly ActorService _actorService;
-    private readonly ScrapeService _scrapeService;
-    private readonly ActorAvatarSyncService _avatarSyncService;
-
-    public ActorsController(ActorService actorService, ScrapeService scrapeService, ActorAvatarSyncService avatarSyncService)
-    {
-        _actorService = actorService;
-        _scrapeService = scrapeService;
-        _avatarSyncService = avatarSyncService;
-    }
 
     [HttpGet]
     public async Task<ActionResult<List<ActorViewModel>>> GetAll([FromQuery] string? search = null)

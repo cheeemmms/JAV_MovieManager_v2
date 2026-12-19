@@ -42,14 +42,6 @@ export function useTriggerScan() {
   })
 }
 
-export function useGetSetting(key: string) {
-  return useQuery({
-    queryKey: ["settings", key],
-    queryFn: () => fetchJson<string>(`/settings/${key}`),
-    enabled: !!key,
-  })
-}
-
 export interface ActorAvatarSyncResult {
   totalActors: number
   downloaded: number

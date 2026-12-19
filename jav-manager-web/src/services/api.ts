@@ -1,41 +1,16 @@
 import { API_BASE } from "@/lib/constants"
+import { getToken, clearToken } from "@/lib/authToken"
 
-const TOKEN_KEY = "jav-manager-auth-token"
-
-function safeGet(key: string): string | null {
-  try { return localStorage.getItem(key) } catch { return null }
-}
-
-function safeRemove(key: string) {
-  try { localStorage.removeItem(key) } catch { /* ignore */ }
-}
-
-function getToken(): string | null {
-  return safeGet(TOKEN_KEY)
-}
-
-function clearToken() {
-  safeRemove(TOKEN_KEY)
-  safeRemove("jav-manager-auth-expires")
-}
-
-async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
+export async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const token = getToken()
-  const reqHeaders: Record<string, string> = {
-    "Content-Type": "application/json",
-  }
-  if (token) {
-    reqHeaders["X-Auth-Token"] = token
-  }
-
-  if (options?.headers) {
-    Object.assign(reqHeaders, options.headers)
-    delete options.headers
-  }
-
+  const { headers, ...rest } = options ?? {}
   const res = await fetch(`${API_BASE}${url}`, {
-    headers: reqHeaders,
-    ...options,
+    ...rest,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { "X-Auth-Token": token } : {}),
+      ...(headers as Record<string, string> | undefined),
+    },
   })
 
   if (res.status === 401) {
@@ -46,13 +21,14 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const text = await res.text()
+    let message = `API error: ${res.status}`
     try {
-      const body = JSON.parse(text)
-      throw new Error(body.error || `API error: ${res.status}`)
-    } catch (e) {
-      if (e instanceof Error && e.message !== `API error: ${res.status}`) throw e
-      throw new Error(`API error: ${res.status}`, { cause: e })
+      const body = JSON.parse(text) as { error?: string }
+      if (body.error) message = body.error
+    } catch {
+      // non-JSON error body
     }
+    throw new Error(message)
   }
 
   return res.json()
@@ -76,6 +52,3 @@ function getMediaBase(): string {
   }
   return API_BASE
 }
-
-export const api = { fetch: fetchJson }
-export { fetchJson }

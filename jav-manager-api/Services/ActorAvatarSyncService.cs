@@ -16,10 +16,8 @@ namespace jav_manager_api.Services;
 /// 从 gfriends 开源仓库自动维护女演员头像：
 /// 拉取 Filetree.json 索引 → 按演员名匹配 → 下载缺失头像 → 删除库中已无该演员的头像。
 /// </summary>
-public class ActorAvatarSyncService
+public class ActorAvatarSyncService(AppDbContext _context, SettingsStore _settings)
 {
-    private readonly AppDbContext _context;
-
     private const string DefaultRepoBaseUrl = "https://cdn.jsdelivr.net/gh/gfriends/gfriends@master";
 
     // 中/旧字形 → 日/新字形，对齐 gfriends 索引命名（如本地 澪 U+6FAA → 索引 澪 U+6F02）。
@@ -37,18 +35,12 @@ public class ActorAvatarSyncService
         ['峯'] = '峰', ['嶋'] = '島', ['麤'] = '麿', ['凜'] = '凛',
     };
 
-    public ActorAvatarSyncService(AppDbContext context)
-    {
-        _context = context;
-    }
-
     public async Task<ActorAvatarSyncResult> SyncAsync(CancellationToken ct = default)
     {
         var result = new ActorAvatarSyncResult { StartedAt = DateTime.Now };
         try
         {
-            var settings = await _context.UserSettings
-                .ToDictionaryAsync(s => s.Key, s => s.Value, ct);
+            var settings = await _settings.GetAllAsync();
 
             if (!settings.TryGetValue("ActorPhotoDirectory", out var photoDir) ||
                 string.IsNullOrWhiteSpace(photoDir))

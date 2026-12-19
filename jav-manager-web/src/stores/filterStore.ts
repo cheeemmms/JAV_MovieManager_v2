@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { createFilterRequest } from "@/lib/filterRequest"
 import type { FilterRequest, NfoMode } from "@/types/filter"
 
 interface FilterState {
@@ -58,7 +59,7 @@ export const useFilterStore = create<FilterState>((set, get) => ({
   resetFilters: () => set(defaultFilters),
   buildApiRequest: (page, pageSize) => {
     const s = get()
-    return {
+    return createFilterRequest({
       searchTerm: s.searchTerm,
       actors: s.actors,
       genres: s.genres,
@@ -82,6 +83,6 @@ export const useFilterStore = create<FilterState>((set, get) => ({
       sortOrder: s.sortOrder,
       page,
       pageSize,
-    }
+    })
   },
 }))

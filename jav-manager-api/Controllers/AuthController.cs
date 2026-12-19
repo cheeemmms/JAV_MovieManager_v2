@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using jav_manager_api.Data;
 using jav_manager_api.Models;
+using jav_manager_api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,14 +10,8 @@ namespace jav_manager_api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController : ControllerBase
+public class AuthController(AppDbContext _context) : ControllerBase
 {
-    private readonly AppDbContext _context;
-
-    public AuthController(AppDbContext context)
-    {
-        _context = context;
-    }
 
     [HttpPost("set-password")]
     public async Task<ActionResult> SetPassword([FromBody] SetPasswordRequest request)
@@ -30,12 +25,10 @@ public class AuthController : ControllerBase
         if (existing != null)
             return BadRequest(new { error = "密码已设置，请使用修改密码接口。" });
 
-        var salt = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-        var hash = HashPassword(request.Password, salt);
         _context.UserSettings.Add(new UserSettings
         {
             Key = "AccessPassword",
-            Value = $"{salt}:{hash}"
+            Value = PasswordHasher.CreateStored(request.Password)
         });
         await _context.SaveChangesAsync();
 
@@ -58,7 +51,7 @@ public class AuthController : ControllerBase
         if (parts.Length != 2)
             return StatusCode(500, new { error = "密码存储格式异常" });
 
-        if (HashPassword(request.Password, parts[0]) != parts[1])
+        if (PasswordHasher.Hash(request.Password, parts[0]) != parts[1])
             return Unauthorized(new { error = "密码错误" });
 
         var rawToken = Guid.NewGuid().ToString("N");
@@ -94,12 +87,10 @@ public class AuthController : ControllerBase
         if (parts.Length != 2)
             return StatusCode(500, new { error = "密码存储格式异常" });
 
-        if (HashPassword(request.OldPassword, parts[0]) != parts[1])
+        if (PasswordHasher.Hash(request.OldPassword, parts[0]) != parts[1])
             return Unauthorized(new { error = "当前密码错误" });
 
-        var salt = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-        var hash = HashPassword(request.NewPassword, salt);
-        storedPassword.Value = $"{salt}:{hash}";
+        storedPassword.Value = PasswordHasher.CreateStored(request.NewPassword);
 
         var tokens = await _context.AccessTokens.ToListAsync();
         _context.AccessTokens.RemoveRange(tokens);
@@ -132,10 +123,6 @@ public class AuthController : ControllerBase
         return Ok(new { success = true });
     }
 
-    private static string HashPassword(string password, string salt)
-    {
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(password + salt)));
-    }
 }
 
 public class LoginRequest

@@ -6,16 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace jav_manager_api.Middleware;
 
-public class TokenAuthMiddleware
+public class TokenAuthMiddleware(RequestDelegate _next, IConfiguration _config)
 {
-    private readonly RequestDelegate _next;
-    private readonly IConfiguration _config;
-
-    public TokenAuthMiddleware(RequestDelegate next, IConfiguration config)
-    {
-        _next = next;
-        _config = config;
-    }
 
     public async Task InvokeAsync(HttpContext context)
     {

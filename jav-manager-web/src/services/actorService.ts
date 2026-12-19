@@ -1,33 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 import { fetchJson } from "./api"
-import type { FilterResponse } from "@/types/filter"
-
-export interface ActorViewModel {
-  name: string
-  dateofBirth: string
-  height: string
-  cup: string
-  bust: string
-  waist: string
-  hips: string
-  looks: string
-  body: string
-  sexAppeal: string
-  overall: string
-  lastUpdated: string
-  favorite: boolean
-  movieCount: number
-}
-
-export interface ActorStatsResponse {
-  movieCount: number
-  totalPlayCount: number
-  totalDuration: number
-  averageRating: number
-  favoriteMovieCount: number
-  lastPlayedAt: string | null
-  monthlyPlayCount: number
-}
+import { filterMovies } from "./filterApi"
+import { createFilterRequest } from "@/lib/filterRequest"
+import type { ActorStatsResponse, ActorViewModel } from "@/types/actor"
 
 export function useActors(search?: string) {
   return useQuery({
@@ -62,33 +37,12 @@ export function useActorMovies(name: string, sortBy = "dateAdded", sortOrder = "
   return useQuery({
     queryKey: ["actors", "movies", name, sortBy, sortOrder],
     queryFn: () =>
-      fetchJson<FilterResponse>("/movies/filter", {
-        method: "POST",
-        body: JSON.stringify({
-          searchTerm: "",
-          actors: [name],
-          genres: [],
-          tags: [],
-          directors: [],
-          studios: [],
-          yearFrom: null,
-          yearTo: null,
-          heightFrom: null,
-          heightTo: null,
-          cups: [],
-          ageFrom: null,
-          ageTo: null,
-          ratingFrom: null,
-          playedMin: null,
-          playedMax: null,
-          favoriteOnly: false,
-          isAndOperator: false,
-          sortBy,
-          sortOrder,
-          page: 1,
-          pageSize: 200,
-        }),
-      }),
+      filterMovies(createFilterRequest({
+        actors: [name],
+        sortBy,
+        sortOrder,
+        pageSize: 200,
+      })),
     enabled: !!name,
     staleTime: 60_000,
   })

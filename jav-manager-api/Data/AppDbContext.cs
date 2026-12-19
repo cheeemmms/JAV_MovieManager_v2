@@ -18,8 +18,6 @@ public class AppDbContext : DbContext
     public DbSet<MovieTag> MovieTags => Set<MovieTag>();
     public DbSet<PlaybackHistory> PlaybackHistories => Set<PlaybackHistory>();
     public DbSet<WatchedMovie> WatchedMovies => Set<WatchedMovie>();
-    public DbSet<PlayList> PlayLists => Set<PlayList>();
-    public DbSet<PlayListItem> PlayListItems => Set<PlayListItem>();
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();
     public DbSet<AccessToken> AccessTokens => Set<AccessToken>();
 
@@ -97,13 +95,6 @@ public class AppDbContext : DbContext
 
             entity.HasIndex(ph => ph.MovieId);
             entity.HasIndex(ph => ph.StartedAt);
-        });
-
-        modelBuilder.Entity<PlayListItem>(entity =>
-        {
-            entity.HasOne(pli => pli.PlayList)
-                  .WithMany(pl => pl.PlayListItems)
-                  .HasForeignKey(pli => pli.PlayListId);
         });
     }
 }

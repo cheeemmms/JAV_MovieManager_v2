@@ -7,8 +7,6 @@ interface NativeVideoPlayerProps {
   autoPlay?: boolean
   onFirstPlay?: () => void
   onTimeUpdate?: (currentTime: number, duration: number) => void
-  onPlay?: () => void
-  onPause?: () => void
   onEnded?: () => void
   onError?: (error: string) => void
 }
@@ -20,7 +18,7 @@ interface NativeVideoPlayerProps {
  */
 export const NativeVideoPlayer = forwardRef<HTMLVideoElement, NativeVideoPlayerProps>(
   function NativeVideoPlayer(
-    { videoUrl, posterUrl, subtitleUrl, autoPlay = false, onFirstPlay, onTimeUpdate, onPlay, onPause, onEnded, onError },
+    { videoUrl, posterUrl, subtitleUrl, autoPlay = false, onFirstPlay, onTimeUpdate, onEnded, onError },
     ref
   ) {
     return (
@@ -34,14 +32,7 @@ export const NativeVideoPlayer = forwardRef<HTMLVideoElement, NativeVideoPlayerP
         preload="metadata"
         autoPlay={autoPlay}
         crossOrigin="anonymous"
-        onPlay={(e) => {
-          onFirstPlay?.()
-          onPlay?.()
-          // iOS blocks programmatic play() rejected promises silently;
-          // guard against stale paused state after autoplay attempts.
-          if (e.currentTarget.paused) onPause?.()
-        }}
-        onPause={() => onPause?.()}
+        onPlay={() => onFirstPlay?.()}
         onTimeUpdate={(e) => {
           const v = e.currentTarget
           onTimeUpdate?.(v.currentTime, v.duration || 0)

@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using jav_manager_api.Data;
 using jav_manager_api.Models;
 using jav_manager_api.Services;
@@ -10,46 +8,27 @@ namespace jav_manager_api.Controllers;
 
 [ApiController]
 [Route("api/settings")]
-public class SettingsController : ControllerBase
+public class SettingsController(AppDbContext _context, SettingsStore _settings) : ControllerBase
 {
-    private readonly AppDbContext _context;
-
-    public SettingsController(AppDbContext context)
-    {
-        _context = context;
-    }
 
     [HttpGet]
     public async Task<ActionResult> GetAll()
     {
-        var settings = await _context.UserSettings.ToListAsync();
-        return Ok(settings.ToDictionary(s => s.Key, s => s.Value));
+        return Ok(await _settings.GetAllAsync());
     }
 
     [HttpGet("{key}")]
     public async Task<ActionResult> Get(string key)
     {
-        var setting = await _context.UserSettings.FirstOrDefaultAsync(s => s.Key == key);
-        if (setting == null) return NotFound();
-        return Ok(setting.Value);
+        var value = await _settings.GetAsync(key);
+        if (value == null) return NotFound();
+        return Ok(value);
     }
 
     [HttpPut]
     public async Task<ActionResult> Set([FromBody] Dictionary<string, string> settings)
     {
-        foreach (var kvp in settings)
-        {
-            var existing = await _context.UserSettings.FirstOrDefaultAsync(s => s.Key == kvp.Key);
-            if (existing != null)
-            {
-                existing.Value = kvp.Value;
-            }
-            else
-            {
-                _context.UserSettings.Add(new UserSettings { Key = kvp.Key, Value = kvp.Value });
-            }
-        }
-        await _context.SaveChangesAsync();
+        await _settings.SetManyAsync(settings);
         return Ok(new { success = true });
     }
 
@@ -59,14 +38,12 @@ public class SettingsController : ControllerBase
         if (string.IsNullOrWhiteSpace(body.Password) || body.Password.Length < 4)
             return BadRequest(new { error = "Password must be at least 4 characters" });
 
-        var salt = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body.Password + salt)));
-
+        var stored = PasswordHasher.CreateStored(body.Password);
         var existing = await _context.UserSettings.FirstOrDefaultAsync(s => s.Key == "AccessPassword");
         if (existing != null)
-            existing.Value = $"{salt}:{hash}";
+            existing.Value = stored;
         else
-            _context.UserSettings.Add(new UserSettings { Key = "AccessPassword", Value = $"{salt}:{hash}" });
+            _context.UserSettings.Add(new UserSettings { Key = "AccessPassword", Value = stored });
 
         var tokens = await _context.AccessTokens.ToListAsync();
         _context.AccessTokens.RemoveRange(tokens);

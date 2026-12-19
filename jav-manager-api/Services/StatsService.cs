@@ -4,14 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace jav_manager_api.Services;
 
-public class StatsService
+public class StatsService(AppDbContext _context)
 {
-    private readonly AppDbContext _context;
-
-    public StatsService(AppDbContext context)
-    {
-        _context = context;
-    }
 
     public async Task<StatsResponse> GetDashboardStatsAsync()
     {

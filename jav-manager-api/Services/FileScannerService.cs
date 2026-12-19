@@ -5,9 +5,8 @@ using System.Text.RegularExpressions;
 
 namespace jav_manager_api.Services;
 
-public class FileScannerService
+public class FileScannerService(XmlProcessor _xmlProcessor)
 {
-    private readonly XmlProcessor _xmlProcessor;
     private static readonly List<string> MovieExtensions = new() { ".avi", ".mp4", ".wmv", ".mkv" };
     private static readonly Regex StrictImdbRegex = new(@"^[A-Z]{4}-\d{3,}$", RegexOptions.Compiled);
     private static readonly Regex ImdbIdRegex = new(@"[A-Z]{3,5}-\d{2,5}", RegexOptions.Compiled);
@@ -17,11 +16,6 @@ public class FileScannerService
     private static readonly Regex EncodingTagRegex = new(
         @"[\s._\-]*\b(H\s?\d{3}|HEVC|x26[45]|AVC|4K|1080[Pp]|720[Pp]|480[Pp]|60FPS|WEB-?DL|MP4|MKV|AVI|WMV)\b\s*$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
-    public FileScannerService(XmlProcessor xmlProcessor)
-    {
-        _xmlProcessor = xmlProcessor;
-    }
 
     public ScanResult ScanFiles(string rootDirectory, int dateRange = -1, bool includeNoMetadata = true)
     {
@@ -65,55 +59,6 @@ public class FileScannerService
                     if (!string.IsNullOrEmpty(imdbId))
                         result.AllImdbIds.Add(imdbId);
                 }
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Error("An error occurs when scanning files!");
-            Log.Error(ex.ToString());
-        }
-        return result;
-    }
-
-    public ScanResult ScanFiles(string rootDirectory, DateTime startDate, bool includeNoMetadata = true)
-    {
-        var result = new ScanResult();
-        try
-        {
-            var dirs = rootDirectory.Split('|', StringSplitOptions.RemoveEmptyEntries);
-
-            var movieFileIndex = BuildMovieFileIndex(dirs);
-
-            var allNfos = new List<string>();
-            foreach (var dir in dirs)
-            {
-                allNfos.AddRange(Directory.EnumerateFiles(dir.Trim(), "*.nfo", SearchOption.AllDirectories)
-                    .Where(IsNotPreviewFile));
-            }
-
-            var nfosToProcess = allNfos
-                .Where(f => File.GetCreationTime(f) >= startDate)
-                .ToList();
-
-            result.Movies = ProcessNfos(nfosToProcess, movieFileIndex, result.AllImdbIds);
-
-            if (includeNoMetadata)
-            {
-                result.Movies.AddRange(ProcessOrphanVideos(movieFileIndex, result.AllImdbIds));
-            }
-
-            // 保护：所有仍存在于磁盘的视频番号都加入 AllImdbIds，避免被清理逻辑误删
-            foreach (var key in movieFileIndex.Keys)
-            {
-                if (!result.AllImdbIds.Contains(key))
-                    result.AllImdbIds.Add(key);
-            }
-
-            foreach (var nfo in allNfos.Except(nfosToProcess))
-            {
-                var imdbId = ExtractImdbIdFromNfo(nfo);
-                if (!string.IsNullOrEmpty(imdbId))
-                    result.AllImdbIds.Add(imdbId);
             }
         }
         catch (Exception ex)

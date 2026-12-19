@@ -8,16 +8,8 @@ namespace jav_manager_api.Controllers;
 
 [ApiController]
 [Route("api/history")]
-public class HistoryController : ControllerBase
+public class HistoryController(AppDbContext _context, WatchedMovieService _watchedMovieService) : ControllerBase
 {
-    private readonly AppDbContext _context;
-    private readonly WatchedMovieService _watchedMovieService;
-
-    public HistoryController(AppDbContext context, WatchedMovieService watchedMovieService)
-    {
-        _context = context;
-        _watchedMovieService = watchedMovieService;
-    }
 
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] CreateHistoryRequest request)

@@ -8,14 +8,8 @@ using HtmlAgilityPack;
 
 namespace jav_manager_api.Services;
 
-public class ScrapeService
+public class ScrapeService(AppDbContext _context)
 {
-    private readonly AppDbContext _context;
-
-    public ScrapeService(AppDbContext context)
-    {
-        _context = context;
-    }
 
     public async Task ScrapeActorInfoAsync()
     {

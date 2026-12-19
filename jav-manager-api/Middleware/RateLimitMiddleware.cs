@@ -2,20 +2,12 @@ using System.Collections.Concurrent;
 
 namespace jav_manager_api.Middleware;
 
-public class RateLimitMiddleware
+public class RateLimitMiddleware(RequestDelegate _next, IConfiguration _config)
 {
-    private readonly RequestDelegate _next;
-    private readonly IConfiguration _config;
     private static readonly ConcurrentDictionary<string, (int attempts, DateTime lockUntil)> _store = new();
     private static DateTime _lastCleanup = DateTime.UtcNow;
     private const int MaxAttempts = 5;
     private const int LockMinutes = 15;
-
-    public RateLimitMiddleware(RequestDelegate next, IConfiguration config)
-    {
-        _next = next;
-        _config = config;
-    }
 
     public async Task InvokeAsync(HttpContext context)
     {

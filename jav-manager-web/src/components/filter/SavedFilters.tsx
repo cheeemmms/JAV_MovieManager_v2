@@ -10,6 +10,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog"
 import { useFilterStore } from "@/stores/filterStore"
+import { localStore } from "@/lib/storage"
 import { cn } from "@/lib/utils"
 
 const STORAGE_KEY = "jav-manager-saved-filters"
@@ -20,16 +21,17 @@ interface SavedFilter {
 }
 
 function loadSavedFilters(): SavedFilter[] {
+  const raw = localStore.get(STORAGE_KEY)
+  if (!raw) return []
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? JSON.parse(raw) : []
+    return JSON.parse(raw)
   } catch {
     return []
   }
 }
 
 function saveToStorage(filters: SavedFilter[]) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(filters)) } catch { /* ignore */ }
+  localStore.set(STORAGE_KEY, JSON.stringify(filters))
 }
 
 interface SavedFiltersProps {

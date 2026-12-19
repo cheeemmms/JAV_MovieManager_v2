@@ -16,21 +16,12 @@ namespace jav_manager_api.Services;
 /// 经环境变量 JAVSP_NETWORK_PROXY_SERVER 注入代理，刮削完成后复用现有
 /// ScanFiles 入库管道。进度存于静态字典，供 GET 轮询（镜像 PreviewThumbnailService 范式）。
 /// </summary>
-public class JavScraperService
+public class JavScraperService(IServiceScopeFactory _scopeFactory, IWebHostEnvironment _env)
 {
     // 静态进度表：跨请求轮询
     private static readonly ConcurrentDictionary<string, JavSpProgress> _progress = new();
     private static readonly object _runLock = new();
     private static bool _running;
-
-    private readonly IServiceScopeFactory _scopeFactory;
-    private readonly IWebHostEnvironment _env;
-
-    public JavScraperService(IServiceScopeFactory scopeFactory, IWebHostEnvironment env)
-    {
-        _scopeFactory = scopeFactory;
-        _env = env;
-    }
 
     public class JavSpProgress
     {
