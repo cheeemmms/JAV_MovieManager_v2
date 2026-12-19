@@ -49,11 +49,12 @@ This project was developed with the assistance of **AI coding agents** throughou
 - **Responsive columns** — 2–6 columns adapting to window width
 - **Hover preview** — Animated overlays with play button and metadata
 - **Global search** — Command-palette search (`/`) matching 番号 or title
-- **Favorites & quick actions** — Rating/favorite support, open containing folder in Explorer
+- **Favorites & quick actions** — Toggle movie favorites from detail/player, display ratings, open containing folder in Explorer
 
 ### 🔍 Advanced Filtering
-- **Multi-dimensional filters** — Actors, genres, tags, directors, studios, cup size
-- **Range filters** — Release year, actor height, actor age, rating, play count
+- **Multi-dimensional filters** — Genres, tags, directors, studios, cup size; filter by actor from actor pages
+- **Range sliders** — Actor height and actor age
+- **Sorting** — Date added, year, title, rating, play count (asc/desc)
 - **AND/OR mode** — Switch between intersection and union matching
 - **Saved filter presets** — Save and reload commonly used filter combinations
 - **Active filter bar** — Remove individual filters with one click
@@ -81,7 +82,7 @@ This project was developed with the assistance of **AI coding agents** throughou
 - **Click to filter** — Jump to the library filtered by that actor
 - **Body metrics** — Height, cup size, measurements and ratings from scraped data
 - **Avatar sync** — Auto-download missing avatars from the gfriends avatar library and clean removed actors' photos
-- **Favorites** — Favorite actors and browse favorite movies
+- **Favorite stats** — Actor profile shows the favorite count of that actor's movies
 
 ### 🧰 Toolbox
 - **关注与更新（NewMovie）** — Manage followed stars (manual add, actor-library picker, import from NewMovie `config.yaml` / `javbus_stars.md`), scan JavBus for new releases via Playwright (system Chrome/Edge preferred), group results by star and open batches in the browser
@@ -126,7 +127,7 @@ This project was developed with the assistance of **AI coding agents** throughou
 - Windows 10/11 (x64)
 - A movie directory organized with `.nfo` metadata files (no-NFO/FC2 files are also supported)
 - A web browser (Chrome, Edge, or Firefox recommended)
-- Optional: FFmpeg/FFprobe on PATH (or configured) for progress-bar preview thumbnails
+- Optional: FFmpeg/FFprobe on PATH or in common install locations (auto-detected) for progress-bar preview thumbnails and first-frame covers
 
 ### Installation
 
@@ -350,7 +351,7 @@ The project uses a single-file SQLite database located at `publish/api/Data/jav-
 | Table | Description |
 |---|---|
 | `Movies` | Film metadata (番号 PK, title, year, poster/fanart, file path, play stats, `HasNfo`) |
-| `Actors` | Actor profiles (body metrics, ratings, favorite) |
+| `Actors` | Actor profiles (body metrics, ratings) |
 | `Genres` / `Tags` | Classification labels |
 | `MovieActors` / `MovieGenres` / `MovieTags` | Many-to-many relationships |
 | `PlaybackHistories` | Detailed playback history (start/end time, duration, completion %) |
