@@ -346,8 +346,22 @@ def _download_images(movie_dir, avid, info):
     tmp_poster = poster_path + ".tmp"
     download(cover_url, tmp_fanart)
     os.replace(tmp_fanart, fanart_path)
-    shutil.copyfile(fanart_path, tmp_poster)
-    os.replace(tmp_poster, poster_path)
+
+    # 使用 JavSP 的 poster 裁剪逻辑：从横版 fanart 裁出竖版 poster（默认比例 1.42）
+    try:
+        from PIL import Image
+        from javsp.cropper import get_cropper
+        from javsp.config import Cfg
+
+        cropper = get_cropper(Cfg().summarizer.cover.crop.engine)
+        with Image.open(fanart_path) as fanart_image:
+            cropped = cropper.crop(fanart_image)
+            cropped.save(tmp_poster, format="JPEG")
+        os.replace(tmp_poster, poster_path)
+    except Exception as e:
+        log("warn", f"{avid} 生成 poster 裁剪失败，退回使用 fanart: {e}")
+        shutil.copyfile(fanart_path, tmp_poster)
+        os.replace(tmp_poster, poster_path)
     return fanart_path, poster_path
 
 
