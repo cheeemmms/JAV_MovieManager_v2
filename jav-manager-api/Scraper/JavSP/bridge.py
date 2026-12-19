@@ -29,7 +29,28 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from xml.etree import ElementTree as ET
 
 # 必须在 import JavSP 抓取器前准备好：JavSP 抓取器在导入时固化 proxy / 解析 argv
-sys.argv = ['bridge']  # 防止 JavSP 误读宿主（.NET）命令行
+# 保留真实 argv 供后续 argparse 使用，仅在 import 期间替换为无害值，
+# 避免 JavSP 误读宿主（.NET）命令行，同时不破坏 standalone 模式下的参数解析。
+_ORIG_ARGV = sys.argv[:]
+
+# JavSP 在导入 javsp.web.base 时即实例化 Cfg()（confz 会缓存首个实例）并据此固化 proxy。
+# 因此代理环境变量必须在导入 JavSP 模块前就位——既支持宿主(.NET)已注入的环境变量，
+# 也支持 standalone 模式下的 --proxy 命令行参数。否则 proxy 永不生效（中国直连必失败）。
+def _extract_proxy_from_argv(argv):
+    for i, a in enumerate(argv):
+        if a == '--proxy' and i + 1 < len(argv):
+            return argv[i + 1]
+        if a.startswith('--proxy='):
+            return a.split('=', 1)[1]
+    return None
+
+_proxy_arg = _extract_proxy_from_argv(_ORIG_ARGV)
+if _proxy_arg:
+    _proxy_arg = _proxy_arg if _proxy_arg.startswith('http') else f'http://{_proxy_arg}'
+    os.environ['JAVSP_NETWORK_PROXY_SERVER'] = _proxy_arg
+
+# 导入 JavSP 期间用无害 argv，防止其误读宿主（.NET）命令行
+sys.argv = ['bridge']
 
 from javsp.config import Cfg, CrawlerID
 from javsp.datatype import MovieInfo
@@ -237,6 +258,8 @@ def process_avid(avid, data_src, video_path, crawlers, force):
 
 
 def main():
+    # 恢复真实命令行参数（导入 JavSP 期间曾被替换为无害值）
+    sys.argv = _ORIG_ARGV
     ap = argparse.ArgumentParser(description='JavSP bridge for JAV MovieManager')
     ap.add_argument('--dir', help='扫描目录')
     ap.add_argument('--dvdid', help='只刮削指定番号（仍需给定 --dir 以定位落盘目录）')
