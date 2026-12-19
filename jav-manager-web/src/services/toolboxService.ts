@@ -54,6 +54,7 @@ export interface JavspSettings {
   fc2Crawlers: string[]
   cidCrawlers: string[]
   scanDirectory: string
+  libraryDirectory: string
 }
 
 export interface JavspLogEntry {

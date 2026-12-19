@@ -90,18 +90,23 @@ function CrawlerPicker({
 
 function JavspRunPanel({
   initialDirectory,
+  settings,
+  libraryDirectory,
   state,
   logs,
   resetLogs,
   refresh,
 }: {
   initialDirectory: string
+  settings: JavspSettings
+  libraryDirectory: string
   state: JavspState | null
   logs: JavspLogEntry[]
   resetLogs: () => void
   refresh: () => Promise<void>
 }) {
   const [directory, setDirectory] = useState(initialDirectory)
+  const saveSettingsMutation = useSaveJavspSettings()
   const [force, setForce] = useState(false)
   const [preview, setPreview] = useState<{ total: number; missingNfo: number } | null>(null)
   const [previewError, setPreviewError] = useState("")
@@ -120,11 +125,22 @@ function JavspRunPanel({
   const running = state?.status === "running"
   const percent = state && state.total > 0 ? Math.round((state.current / state.total) * 100) : 0
 
+  const persistScanDirectory = async (value: string) => {
+    const trimmed = value.trim()
+    if (trimmed === (settings.scanDirectory || "").trim()) return
+    try {
+      await saveSettingsMutation.mutateAsync({ ...settings, scanDirectory: trimmed })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "保存扫描目录失败")
+    }
+  }
+
   const handlePreview = async () => {
     if (!directory.trim()) {
-      toast.error("请填写目录")
+      toast.error("请填写扫描目录")
       return
     }
+    await persistScanDirectory(directory)
     setPreviewing(true)
     setPreview(null)
     setPreviewError("")
@@ -139,9 +155,10 @@ function JavspRunPanel({
 
   const handleRun = async () => {
     if (!directory.trim()) {
-      toast.error("请填写目录")
+      toast.error("请填写扫描目录")
       return
     }
+    await persistScanDirectory(directory)
     setStarting(true)
     try {
       await runJavsp(directory.trim(), force)
@@ -186,18 +203,19 @@ function JavspRunPanel({
         <CardHeader className="pb-3">
           <CardTitle className="text-base">指定目录刮削</CardTitle>
           <CardDescription>
-            扫描目录下的视频并刮削元数据；完成后会写入 NFO/图片（按设置）并更新 JavM 数据库。使用内置引擎，无需手动配置 Python。
+            扫描目录下的视频并刮削元数据；完成后移动到落盘目录并自动入库（按设置写入 NFO/图片）。使用内置引擎，无需手动配置 Python。
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-[260px] flex-1 space-y-1.5">
-              <label htmlFor="javspDirectory" className="text-xs font-medium text-muted-foreground">目标目录</label>
+              <label htmlFor="javspDirectory" className="text-xs font-medium text-muted-foreground">扫描目录</label>
               <Input
                 id="javspDirectory"
-                placeholder="例如 E:\Movie\... 或留空使用影片目录"
+                placeholder="填写待刮削文件所在目录"
                 value={directory}
                 onChange={(e) => { setDirectory(e.target.value); setPreview(null); setPreviewError("") }}
+                onBlur={() => { void persistScanDirectory(directory) }}
                 disabled={running}
               />
             </div>
@@ -226,6 +244,11 @@ function JavspRunPanel({
           {previewError && (
             <p className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
               {previewError}
+            </p>
+          )}
+          {libraryDirectory && (
+            <p className="text-xs text-muted-foreground">
+              刮削完成后移动到落盘目录：<span className="font-mono">{libraryDirectory}</span>，并自动入库。
             </p>
           )}
 
@@ -380,8 +403,11 @@ function JavspRunPanel({
   )
 }
 
-function JavspSettingsForm({ initial }: { initial: JavspSettings }) {
-  const [form, setForm] = useState<JavspSettings>(initial)
+function JavspSettingsForm({ initial, movieDirectory }: { initial: JavspSettings; movieDirectory: string }) {
+  const [form, setForm] = useState<JavspSettings>({
+    ...initial,
+    libraryDirectory: initial.libraryDirectory || movieDirectory,
+  })
   const saveMutation = useSaveJavspSettings()
 
   const updateForm = <K extends keyof JavspSettings>(key: K, value: JavspSettings[K]) => {
@@ -451,18 +477,29 @@ function JavspSettingsForm({ initial }: { initial: JavspSettings }) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">默认与刮削行为</CardTitle>
-          <CardDescription>目录默认值与落盘/抓取策略</CardDescription>
+          <CardTitle className="text-base">目录与刮削行为</CardTitle>
+          <CardDescription>扫描目录、落盘目录与刮削策略</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="javspDefaultDir" className="text-sm font-medium">默认扫描目录</label>
+            <label htmlFor="javspScanDir" className="text-sm font-medium">扫描目录</label>
             <Input
-              id="javspDefaultDir"
-              placeholder="留空时使用影片库目录"
+              id="javspScanDir"
+              placeholder="待刮削文件所在目录（默认留空）"
               value={form.scanDirectory}
               onChange={(e) => updateForm("scanDirectory", e.target.value)}
             />
+            <p className="text-xs text-muted-foreground">下载/待整理文件的目录；在运行页填写后也会自动保存。</p>
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="javspLibraryDir" className="text-sm font-medium">落盘目录</label>
+            <Input
+              id="javspLibraryDir"
+              placeholder="默认使用设置页的影片目录"
+              value={form.libraryDirectory}
+              onChange={(e) => updateForm("libraryDirectory", e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">刮削完成后移动到此目录并自动入库；默认跟随设置页的影片目录。</p>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <label className="flex items-center gap-2 text-sm">
@@ -555,7 +592,7 @@ function JavspSettingsForm({ initial }: { initial: JavspSettings }) {
 export function JavSpPanel() {
   const [tab, setTab] = useState<"run" | "settings">("run")
   const { data: settings, isLoading, isError } = useJavspSettings()
-  const { data: appSettings } = useSettings()
+  const { data: appSettings, isError: appSettingsError } = useSettings()
   const { state, logs, resetLogs, refresh } = useJavspRunner()
 
   return (
@@ -583,7 +620,7 @@ export function JavSpPanel() {
         </button>
       </div>
 
-      {isLoading || (!settings && !isError) ? (
+      {isLoading || (!settings && !isError) || (!appSettings && !appSettingsError) ? (
         <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           加载 JavSP 配置...
@@ -592,14 +629,16 @@ export function JavSpPanel() {
         <p className="py-10 text-sm text-destructive">JavSP 设置加载失败</p>
       ) : tab === "run" ? (
         <JavspRunPanel
-          initialDirectory={settings.scanDirectory || appSettings?.MovieDirectory || ""}
+          initialDirectory={settings.scanDirectory || ""}
+          settings={settings}
+          libraryDirectory={settings.libraryDirectory || appSettings?.MovieDirectory || ""}
           state={state}
           logs={logs}
           resetLogs={resetLogs}
           refresh={refresh}
         />
       ) : (
-        <JavspSettingsForm initial={settings} />
+        <JavspSettingsForm initial={settings} movieDirectory={appSettings?.MovieDirectory || ""} />
       )}
     </div>
   )

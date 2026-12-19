@@ -46,6 +46,8 @@ public static class ToolboxSettingsHelper
         }
 
         settings.ProxyUrl = NormalizeProxy(settings.ProxyUrl);
+        if (string.IsNullOrWhiteSpace(settings.LibraryDirectory))
+            settings.LibraryDirectory = (await store.GetAsync("MovieDirectory") ?? "").Trim();
         if (settings.NormalCrawlers.Count == 0)
             settings.NormalCrawlers = new ToolboxJavspSettings().NormalCrawlers;
         if (settings.Fc2Crawlers.Count == 0)

@@ -80,6 +80,7 @@ public class ToolboxJavspSettings
     public List<string> Fc2Crawlers { get; set; } = new() { "fc2", "javdb", "avsox", "javmenu", "fc2ppvdb" };
     public List<string> CidCrawlers { get; set; } = new() { "fanza" };
     public string ScanDirectory { get; set; } = string.Empty;
+    public string LibraryDirectory { get; set; } = string.Empty;
 }
 
 public class JavspRunRequest

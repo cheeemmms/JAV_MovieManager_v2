@@ -13,7 +13,6 @@ export function ToolboxPage() {
       <div className="mb-6">
         <span className="text-eyebrow">工具</span>
         <h1 className="mt-1 text-2xl font-bold">工具箱</h1>
-        <p className="mt-1 text-sm text-muted-foreground">关注老师的新作更新与元数据刮削</p>
       </div>
 
       <div className="mb-6 inline-flex max-w-full overflow-x-auto rounded-full bg-muted p-1">
