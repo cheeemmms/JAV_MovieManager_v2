@@ -15,6 +15,30 @@ public static class DatabaseInitializer
         BackfillHasNfo(db);
         EnsureWatchedMovieTable(db);
         BackfillWatchedMovies(db);
+        EnsureToolboxTables(db);
+    }
+
+    private static void EnsureToolboxTables(AppDbContext context)
+    {
+        ExecuteSql(context, @"
+CREATE TABLE IF NOT EXISTS ""FollowedStars"" (
+    ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_FollowedStars"" PRIMARY KEY AUTOINCREMENT,
+    ""Name"" TEXT NOT NULL,
+    ""JavbusId"" TEXT NOT NULL,
+    ""CreatedAt"" TEXT NOT NULL
+)");
+        ExecuteSql(context, @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_FollowedStars_JavbusId"" ON ""FollowedStars"" (""JavbusId"")");
+        ExecuteSql(context, @"
+CREATE TABLE IF NOT EXISTS ""RecruitScanResults"" (
+    ""Id"" INTEGER NOT NULL CONSTRAINT ""PK_RecruitScanResults"" PRIMARY KEY AUTOINCREMENT,
+    ""StarName"" TEXT NOT NULL,
+    ""StarId"" TEXT NOT NULL,
+    ""ImdbId"" TEXT NOT NULL,
+    ""Title"" TEXT NOT NULL,
+    ""ReleaseDate"" TEXT NOT NULL,
+    ""Url"" TEXT NOT NULL,
+    ""ScannedAt"" TEXT NOT NULL
+)");
     }
 
     private static void EnsureDataDirectory(AppDbContext db)

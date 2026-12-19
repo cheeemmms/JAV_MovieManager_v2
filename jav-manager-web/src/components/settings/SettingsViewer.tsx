@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useSettings } from "@/services/settingsService"
 import { MovieLibraryCard } from "./MovieLibraryCard"
-import { JavSpCard } from "./JavSpCard"
 import { RemoteAccessPanel } from "./RemoteAccessPanel"
 import { defaultSettings, settingsSchema, settingsToForm, type SettingsForm } from "./settingsSchema"
 
@@ -93,7 +92,6 @@ export function SettingsViewer() {
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-6">
             <MovieLibraryCard />
-            <JavSpCard />
           </div>
 
           <div className="space-y-6">

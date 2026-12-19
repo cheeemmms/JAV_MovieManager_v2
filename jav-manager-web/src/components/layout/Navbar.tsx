@@ -61,6 +61,9 @@ export function Navbar() {
             <Link to="/actors">演员</Link>
           </Button>
           <Button variant="ghost" asChild>
+            <Link to="/toolbox">工具箱</Link>
+          </Button>
+          <Button variant="ghost" asChild>
             <Link to="/dashboard">统计</Link>
           </Button>
           <Button variant="ghost" asChild>
@@ -80,6 +83,9 @@ export function Navbar() {
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate("/actors")}>
                 演员
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate("/toolbox")}>
+                工具箱
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate("/dashboard")}>
                 统计

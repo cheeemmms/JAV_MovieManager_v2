@@ -12,6 +12,7 @@ import { WatchlistPage } from "@/components/dashboard/WatchlistPage"
 import { SettingsViewer } from "@/components/settings/SettingsViewer"
 import { ActorGrid } from "@/components/actors/ActorGrid"
 import { ActorDetail } from "@/components/actors/ActorDetail"
+import { ToolboxPage } from "@/components/toolbox/ToolboxPage"
 import { LoginPage } from "@/components/auth/LoginPage"
 
 const queryClient = new QueryClient({
@@ -93,6 +94,7 @@ function App() {
           <Route element={<AppLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/actors" element={<ActorGrid />} />
+            <Route path="/toolbox" element={<ToolboxPage />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/dashboard/watchlist" element={<WatchlistPage />} />
             <Route path="/settings" element={<Settings />} />

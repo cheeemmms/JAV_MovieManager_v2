@@ -2,6 +2,7 @@ using jav_manager_api.Data;
 using jav_manager_api.Infrastructure;
 using jav_manager_api.Middleware;
 using jav_manager_api.Services;
+using jav_manager_api.Services.Toolbox;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using System.Net;
@@ -21,7 +22,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddSingleton<XmlProcessor>();
 builder.Services.AddSingleton<PreviewThumbnailService>();
-builder.Services.AddSingleton<JavScraperService>();
+builder.Services.AddSingleton<ToolboxEngine>();
+builder.Services.AddSingleton<ToolboxRecruitService>();
+builder.Services.AddSingleton<ToolboxJavspService>();
 builder.Services.AddScoped<FileScannerService>();
 builder.Services.AddScoped<ActorService>();
 builder.Services.AddScoped<MovieService>();

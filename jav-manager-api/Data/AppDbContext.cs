@@ -20,6 +20,8 @@ public class AppDbContext : DbContext
     public DbSet<WatchedMovie> WatchedMovies => Set<WatchedMovie>();
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();
     public DbSet<AccessToken> AccessTokens => Set<AccessToken>();
+    public DbSet<FollowedStar> FollowedStars => Set<FollowedStar>();
+    public DbSet<RecruitScanResult> RecruitScanResults => Set<RecruitScanResult>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -95,6 +97,11 @@ public class AppDbContext : DbContext
 
             entity.HasIndex(ph => ph.MovieId);
             entity.HasIndex(ph => ph.StartedAt);
+        });
+
+        modelBuilder.Entity<FollowedStar>(entity =>
+        {
+            entity.HasIndex(s => s.JavbusId).IsUnique();
         });
     }
 }
