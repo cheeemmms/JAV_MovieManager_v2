@@ -2,23 +2,23 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/.NET-9.0-512BD4?style=flat-square&logo=dotnet" alt=".NET 9" />
-  <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react" alt="React 18" />
-  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript" alt="TypeScript 5" />
-  <img src="https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite" alt="Vite" />
-  <img src="https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-6-3178C6?style=flat-square&logo=typescript" alt="TypeScript 6" />
+  <img src="https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite" alt="Vite 8" />
+  <img src="https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss" alt="Tailwind CSS 4" />
   <img src="https://img.shields.io/badge/shadcn/ui-latest-000000?style=flat-square&logo=shadcnui" alt="shadcn/ui" />
-  <img src="https://img.shields.io/badge/SQLite-3-003B57?style=flat-square&logo=sqlite" alt="SQLite" />
+  <img src="https://img.shields.io/badge/SQLite-3-003B57?style=flat-square&logo=sqlite" alt="SQLite 3" />
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="GPL-3.0 License" />
 </p>
 
 <p align="center">
-  <strong>A modern Japanese Adult Video (JAV) library manager with built-in web player.</strong><br />
-  Rewritten from scratch — .NET 9 + React 18 + Tailwind CSS + DPlayer.
+  <strong>A modern Japanese Adult Video (JAV) library manager with built-in web player and toolbox.</strong><br />
+  Rewritten from scratch — .NET 9 + React 19 + Tailwind CSS 4 + ArtPlayer.
 </p>
 
 ---
 
-> **This project is a complete rewrite** of [JAV_MovieManager](https://github.com/4evergaeul/JAV_MovieManager) by [@4evergaeul](https://github.com/4evergaeul). The original project was built with .NET 5 + React 17 + Ant Design 4 and relied on PotPlayer for external playback. This v2 rewrites the entire stack to .NET 9 + React 18 + TypeScript + Tailwind CSS + shadcn/ui, replacing PotPlayer with an embedded DPlayer for in-browser video playback.
+> **This project is a complete rewrite** of [JAV_MovieManager](https://github.com/4evergaeul/JAV_MovieManager) by [@4evergaeul](https://github.com/4evergaeul). The original project was built with .NET 5 + React 17 + Ant Design 4 and relied on PotPlayer for external playback. This v2 rewrites the stack to .NET 9 + React 19 + TypeScript 6 + Tailwind CSS 4 + shadcn/ui, with an embedded ArtPlayer (and native `<video>` on iOS/iPadOS) for in-browser playback.
 
 ---
 
@@ -42,49 +42,81 @@ This project was developed with the assistance of **AI coding agents** throughou
 ## ✨ Features
 
 ### 📀 Media Library
-- **Virtual-scrolled grid** — Browse thousands of movies with smooth 60fps scrolling (react-virtuoso)
-- **Blurhash placeholders** — Plex/Jellyfin-style blurred loading images
+- **NFO scanning** — Import movies from `.nfo` metadata files and sibling poster/fanart images
+- **No-NFO / FC2 support** — Fallback to filename titles and lazily captured first-frame covers; switch between 骑兵（有 NFO）/步兵（无 NFO）libraries from the top bar
+- **Virtual-scrolled grid** — Browse large libraries smoothly (react-virtuoso)
+- **Blurhash placeholders** — Blurred loading placeholders for posters
 - **Responsive columns** — 2–6 columns adapting to window width
-- **Hover preview** — Framer Motion animated overlays with play button and metadata
+- **Hover preview** — Animated overlays with play button and metadata
+- **Global search** — Command-palette search (`/`) matching 番号 or title
+- **Favorites & quick actions** — Rating/favorite support, open containing folder in Explorer
 
 ### 🔍 Advanced Filtering
 - **Multi-dimensional filters** — Actors, genres, tags, directors, studios, cup size
-- **Range sliders** — Filter by release year, actor height, actor age
-- **Rating & play count** — Find your most-watched or highest-rated content
+- **Range filters** — Release year, actor height, actor age, rating, play count
 - **AND/OR mode** — Switch between intersection and union matching
 - **Saved filter presets** — Save and reload commonly used filter combinations
+- **Active filter bar** — Remove individual filters with one click
 - **Right-panel push-in** — Filter panel pushes content aside instead of overlaying
 
 ### 🎥 Built-in Video Player
-- **DPlayer integration** — Full-featured HTML5 player with H.265/HEVC detection
+- **ArtPlayer 5.4 (desktop)** — Full-featured HTML5 player with H.265/HEVC detection
+- **Native `<video>` (iOS/iPadOS)** — System player with AirPlay, PiP and HEVC support
+- **Thumbnail previews** — FFmpeg-generated sprite sheet + WebVTT thumbnails shown while hovering the progress bar (configurable)
 - **Keyboard shortcuts** — Space (play/pause), ←→ (seek), F (fullscreen), Esc (back)
-- **Subtitle support** — Auto-detects `.srt` / `.ass` / `.vtt` files (UTF-8 auto-conversion)
-- **Playback history** — Records watch time, progress, and completion percentage
+- **Subtitle support** — Auto-detects `.srt` / `.ass` / `.vtt`; converts to WebVTT with encoding detection
+- **Playback history** — Records watch time, progress and completion percentage
 - **Resume playback** — Prompt to resume from where you left off
-- **Same-actor recommendations** — Scroll down in the player to discover more films from the same actress
+- **Same-actor recommendations** — Discover more films from the same actress below the player
 
-### 📊 Statistics Dashboard
-- **Summary cards** — Total movies, total watch time, unique actors, average rating
-- **Top charts** — Most-watched actors, genres, and studios (Recharts bar chart)
-- **30-day trend** — Daily playback activity (Recharts line chart)
+### 📊 Statistics & Watchlist
+- **Summary cards** — Total movies, total plays/time, actors, average rating
+- **Top charts** — Most-watched actors, genres and studios (Recharts bar chart)
+- **30-day trend** — Daily playback activity (line chart)
 - **GitHub-style heatmap** — Year-round playback activity visualization
+- **WatchedMovies snapshot** — Watchlist that survives movie deletion (只增不减); dedicated watchlist page with sorting/filtering and `.xlsx` export
 
 ### 👤 Actor Browser
-- **Photo grid** — Browse actors with local photos
-- **Click to filter** — Click any actor to instantly filter the library by that actor
-- **Body metrics** — Height, cup size, measurements, and ratings from scraped data
+- **Photo grid & profile pages** — Browse actors with local photos and detailed profiles
+- **Click to filter** — Jump to the library filtered by that actor
+- **Body metrics** — Height, cup size, measurements and ratings from scraped data
+- **Avatar sync** — Auto-download missing avatars from the gfriends avatar library and clean removed actors' photos
+- **Favorites** — Favorite actors and browse favorite movies
+
+### 🧰 Toolbox
+- **关注与更新（NewMovie）** — Manage followed stars (manual add, actor-library picker, import from NewMovie `config.yaml` / `javbus_stars.md`), scan JavBus for new releases via Playwright (system Chrome/Edge preferred), group results by star and open batches in the browser
+- **JavSP 刮削** — Multi-site metadata scraping with vendored JavSP; separate scan directory / library directory, selectable crawlers for normal/FC2/CID, proxy/timeout/retry settings, live progress/log console/stop, result table
+- **Automatic move & import** — Scraped movies are moved to `<libraryDirectory>/<actress or #未知女优>/[<ImdbId>] <title>/` (with NFO/images/subtitles) and inserted/updated in the database automatically; poster is cropped from fanart at JavSP's default 1.42 ratio
+
+### 📱 Remote Access
+- **HTTPS + HTTP dual ports** — HTTPS:5000 for pages/API, HTTP:5001 for media (Android Chrome self-signed certificate compatibility)
+- **Token auth** — `X-Auth-Token` header + `?token=` query dual-channel; 30-day tokens with auto-renewal
+- **Local network** — Local IP requests bypass auth; remote devices sign in via `/login`
+- **Password & sessions management** — Set/change access password, view and revoke sessions
+
+### 💾 Data Backup
+- **Export / Import (Settings page)** — Single JSON backup file containing:
+  - Stats & watch data: full playback history (`PlaybackHistories`) and watchlist snapshot (`WatchedMovies`)
+  - Toolbox configs: followed stars + last run date, JavSP settings
+  - Overall settings: movie/actor photo directories, scan options, preview generation
+- **Safe merge import** — Existing data is kept; playback histories are merged with duplicate detection, histories for movies not in the library are skipped while watchlist snapshots are still imported (shown as removed), followed stars merge by JavBus UID, settings/JavSP config overwrite
+- **Excluded from backups** — Access password hash, access tokens/sessions, legacy `JavSP:*` keys and remote-access `appsettings.json` config
 
 ### 🎨 User Experience
 - **Three theme modes** — Light, Dark, and System-following
 - **Shuffle play** — Fisher-Yates shuffle through your entire collection
 - **Toast notifications** — Non-intrusive feedback for all actions
-- **Scroll position restoration** — Browser back button returns to where you left off
+- **Scroll position restoration** — Browser back returns to where you left off
+- **Fully localized UI** — Chinese interface throughout, mobile-friendly layouts
 
 ### ⚙️ Backend
-- **NFO metadata scanning** — Import movies from existing `.nfo` files
-- **Actor info scraping** — Auto-fetch actor profiles and measurements
-- **SQLite database** — Zero-configuration, single-file database
+- **ASP.NET Core Web API (.NET 9)** — Controllers → Services → EF Core 9 → SQLite
+- **SQLite database** — Zero-configuration, single-file database; schema initialized by `EnsureCreated()` + idempotent startup patches (`DatabaseInitializer`)
 - **HTTP Range streaming** — Efficient video streaming with seek support
+- **Actor info scraping** — Auto-fetch actor profiles and measurements
+- **Thumbnail generation** — FFmpeg/FFprobe sprite sheets, WebVTT and first-frame covers
+- **Internal Python engine** — Subprocess JSONL protocol (`Scraper/Engine/engine.py`) driving NewMovie scans and JavSP scraping without blocking the .NET process
+- **WPF tray shell** — `jav-manager-tray` starts the API, waits for health check, then opens the browser
 
 ---
 
@@ -92,8 +124,9 @@ This project was developed with the assistance of **AI coding agents** throughou
 
 ### Prerequisites
 - Windows 10/11 (x64)
-- A movie directory organized with `.nfo` metadata files
+- A movie directory organized with `.nfo` metadata files (no-NFO/FC2 files are also supported)
 - A web browser (Chrome, Edge, or Firefox recommended)
+- Optional: FFmpeg/FFprobe on PATH (or configured) for progress-bar preview thumbnails
 
 ### Installation
 
@@ -104,10 +137,10 @@ This project was developed with the assistance of **AI coding agents** throughou
 
 ### First-Time Setup
 
-1. Open the browser to `http://localhost:5000`
-2. Click **Settings** in the navigation bar
-3. Enter your **Movie Directory** path (where your `.nfo` files are)
-4. Click **Scan** to import your library
+1. Open the browser to `http://localhost:5000` (or `https://localhost:5000` when Remote Access is enabled)
+2. Click **设置 (Settings)** in the navigation bar
+3. Enter your **影片目录 (Movie Directory)** path (where your `.nfo` files live)
+4. Click **开始扫描 (Scan)** to import your library
 5. Wait for the scan to complete — your movies will appear on the home page
 
 ### Port Configuration
@@ -118,9 +151,16 @@ The default port is `5000`. To change it, edit `api/appsettings.json`:
 {
   "ApiSettings": {
     "Urls": "http://localhost:5000"
+  },
+  "RemoteAccess": {
+    "Enabled": true,
+    "Port": 5000,
+    "UseHttps": true
   }
 }
 ```
+
+When `RemoteAccess:Enabled` is `true`, the API binds HTTPS on `RemoteAccess:Port` (5000) and HTTP media on `Port + 1` (5001).
 
 ---
 
@@ -139,7 +179,7 @@ When a new version is released, follow these steps to update while keeping your 
 6. Type `yes` when prompted
 7. Restart `jav-manager-tray.exe`
 
-The script automatically preserves your `api\Data\` (database) and `api\Logs\` directories.
+The script automatically preserves your `api\Data\` (database) and `api\Logs\` directories. You can also back up your watch records, toolbox configs and settings as JSON from **Settings → 数据备份** before/after updating.
 
 ### Reset Database
 
@@ -159,6 +199,8 @@ Remove-Item publish\api\Data\jav-manager.db
 - [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
 - [Node.js 20+](https://nodejs.org/)
 - [npm](https://www.npmjs.com/) (included with Node.js)
+- Optional for Toolbox: Python 3.10–3.12 with a local venv at `Scraper/JavSP/.venv` (install JavSP requirements plus `playwright`, `beautifulsoup4`, `arrow`), and Chrome/Edge for NewMovie scans. The venv is git-ignored and must be set up per machine.
+- Optional: FFmpeg/FFprobe for preview thumbnails
 
 ### Clone & Install
 
@@ -179,22 +221,26 @@ cd ..
 Run the backend and frontend simultaneously in two terminals:
 
 ```bash
-# Terminal 1: Start the API
+# Terminal 1: Start the API (SQLite database in jav-manager-api/Data)
 cd jav-manager-api
-dotnet run --launch-profile http
+dotnet run
 
-# Terminal 2: Start the dev server
+# Terminal 2: Start the dev server (proxies /api and /images to port 5000)
 cd jav-manager-web
 npm run dev
 ```
 
-Then open `http://localhost:5173` in your browser. The Vite dev server proxies API requests to the backend.
+Then open `http://localhost:5173` in your browser.
 
 ### Production Build
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1
+pwsh -ExecutionPolicy Bypass -File build.ps1
 ```
+
+The script builds the frontend, publishes the API to `publish/api`, copies `Scraper/` (including `Engine/` and `JavSP/.venv`), publishes the tray app to `publish/`, and copies `update.ps1`. Running instances of `jav-manager-api` / `jav-manager-tray` are stopped first to release file locks.
+
+> **Note:** Restarting the tray app only picks up changes after `build.ps1` has published them — `dotnet build` / `npm run build` alone update only development artifacts (`bin/` and `jav-manager-api/wwwroot`).
 
 Output is in `publish/` directory:
 
@@ -206,22 +252,26 @@ publish/
     ├── jav-manager-api.exe  # Backend server
     ├── wwwroot/             # Frontend static files
     ├── *.dll                # .NET assemblies
-    ├── Data/                # SQLite database (preserved on update)
-    └── Logs/                # Serilog logs (preserved on update)
+    ├── Scraper/             # Internal Python engine + vendored JavSP + venv
+    ├── Data/                # SQLite database (preserved on build/update)
+    ├── Logs/                # Serilog logs (preserved on build/update)
+    └── Certs/               # Self-signed HTTPS certificate (preserved on build)
 ```
 
 ### Code Quality
 
 ```bash
-# Frontend type check
+# Frontend type check + production build + lint
 cd jav-manager-web
-npx tsc --noEmit
-npx eslint src/
+npm run build
+npm run lint
 
 # Backend build check
 cd jav-manager-api
 dotnet build
 ```
+
+There is no automated test suite yet (MVP phase); verify changes with the commands above and manual checks.
 
 ---
 
@@ -229,61 +279,90 @@ dotnet build
 
 ```
 JAV_MovieManager_v2/
-├── jav-manager-api/           # .NET 9 Backend
-│   ├── Controllers/           # REST API endpoints
-│   ├── Services/              # Business logic
-│   ├── Models/                # Entity models & DTOs
-│   ├── Data/                  # EF Core DbContext & Migrations
-│   └── Program.cs             # Application entry point
+├── jav-manager-api/               # .NET 9 Backend
+│   ├── Controllers/               # REST API endpoints
+│   ├── Services/                  # Business logic (movie query/scan, stats, stream, toolbox)
+│   │   ├── Thumbnails/            # FFmpeg runner / sprite sheet generation
+│   │   ├── Subtitles/             # SRT/ASS → WebVTT conversion
+│   │   └── Toolbox/               # Internal engine bridge, JavSP/NewMovie task services
+│   ├── Models/                    # Entity models & DTOs
+│   ├── Data/                      # EF Core DbContext & Migrations
+│   ├── Infrastructure/            # DatabaseInitializer, CertificateInitializer
+│   ├── Middleware/                # Token auth, rate limiting
+│   ├── Scraper/
+│   │   ├── Engine/engine.py       # Internal Python engine (JSONL protocol)
+│   │   └── JavSP/                 # Vendored JavSP + local .venv (git-ignored)
+│   └── Program.cs                 # Application entry point
 │
-├── jav-manager-web/           # React 18 Frontend
+├── jav-manager-web/               # React 19 Frontend
 │   ├── src/
-│   │   ├── components/        # UI components
-│   │   │   ├── movies/        # MovieGrid, MovieCard, MovieDetail
-│   │   │   ├── player/        # VideoPlayer, DPlayerWrapper
-│   │   │   ├── filter/        # FilterPanel, ActorSearch, SavedFilters
-│   │   │   ├── dashboard/     # StatCards, TopChart, TrendChart, Heatmap
-│   │   │   ├── settings/      # SettingsViewer
-│   │   │   ├── actors/        # ActorGrid
-│   │   │   ├── layout/        # AppLayout, Navbar
-│   │   │   └── ui/            # shadcn/ui base components
-│   │   ├── services/          # API hooks (TanStack Query)
-│   │   ├── stores/            # Zustand stores
-│   │   ├── hooks/             # Custom React hooks
-│   │   └── types/             # TypeScript type definitions
-│   └── vite.config.ts
+│   │   ├── components/
+│   │   │   ├── movies/            # MovieGrid, MovieCard, MovieDetail, BlurhashImage
+│   │   │   ├── player/            # VideoPlayer, ArtPlayerWrapper, NativeVideoPlayer
+│   │   │   ├── filter/            # FilterPanel, SearchBar, Dimension/Body/Sort sections, SavedFilters
+│   │   │   ├── dashboard/         # StatCards, TopChart, TrendChart, Heatmap, Watchlist
+│   │   │   ├── actors/            # ActorGrid, ActorDetail, ActorProfile, ActorMoviesSection
+│   │   │   ├── toolbox/           # ToolboxPage, RecruitPanel, JavSpPanel
+│   │   │   ├── settings/          # SettingsViewer, MovieLibraryCard, DataBackupCard, RemoteAccessPanel
+│   │   │   ├── auth/              # LoginPage
+│   │   │   ├── layout/            # AppLayout, Navbar, NfoModeToggle, ScrollToTop
+│   │   │   └── ui/                # shadcn/ui base components
+│   │   ├── services/              # API hooks (TanStack Query)
+│   │   ├── stores/                # Zustand stores
+│   │   ├── hooks/                 # Custom React hooks
+│   │   ├── lib/                   # Constants, storage, auth token, filter request, export helpers
+│   │   └── types/                 # TypeScript type definitions
+│   └── vite.config.ts             # build.outDir → ../jav-manager-api/wwwroot
 │
-├── jav-manager-tray/          # WPF System Tray App
-│   └── MainWindow.xaml.cs     # Tray icon + API lifecycle
+├── jav-manager-tray/              # WPF System Tray App
+│   └── MainWindow.xaml.cs         # Tray icon + API lifecycle
 │
-├── build.ps1                  # One-click production build
-├── update.ps1                  # User-side update script
-└── memory-bank/               # Development documentation
-    ├── design-document.md
+├── build.ps1                      # One-click production build
+├── update.ps1                     # User-side update script
+└── memory-bank/                   # Development documentation
     ├── architecture.md
     ├── tech-stack.md
-    └── Maintenance/           # Ongoing issue tracking
+    ├── issues.md
+    └── Maintenance/               # plans.md, changelog.md
 ```
+
+### Frontend Routes
+
+| Route | Description |
+|---|---|
+| `/` | Media library grid (filtering, search, shuffle) |
+| `/movie/:imdbId` | Movie detail |
+| `/play/:imdbId` | Video player + same-actor recommendations |
+| `/actors`, `/actor/:name` | Actor list / actor detail |
+| `/toolbox` | Toolbox: 关注与更新 / JavSP 刮削 |
+| `/dashboard` | Statistics dashboard |
+| `/dashboard/watchlist` | Watchlist table (sort/filter/export xlsx) |
+| `/settings` | Movie library, data backup, remote access |
+| `/login` | Remote access login |
 
 ---
 
 ## 🗄️ Database
 
-The project uses a single-file SQLite database located at `publish/api/Data/jav-manager.db`.
+The project uses a single-file SQLite database located at `publish/api/Data/jav-manager.db` (or `jav-manager-api/Data/jav-manager.db` in development).
 
 ### Core Tables
 | Table | Description |
 |---|---|
-| `Movies` | Film metadata (title, year, poster, file path) |
-| `Actors` | Actor profiles (body metrics, ratings) |
+| `Movies` | Film metadata (番号 PK, title, year, poster/fanart, file path, play stats, `HasNfo`) |
+| `Actors` | Actor profiles (body metrics, ratings, favorite) |
 | `Genres` / `Tags` | Classification labels |
 | `MovieActors` / `MovieGenres` / `MovieTags` | Many-to-many relationships |
-| `PlaybackHistory` | Watch history (start time, duration, completion %) |
-| `UserSettings` | Key-value application settings |
+| `PlaybackHistories` | Detailed playback history (start/end time, duration, completion %) |
+| `WatchedMovies` | Watchlist snapshot (title/actors/counts/times), no FK — survives movie deletion |
+| `FollowedStars` | Toolbox followed stars (name, JavBus UID unique) |
+| `RecruitScanResults` | Latest NewMovie scan results |
+| `UserSettings` | Key-value application settings and toolbox configs |
+| `AccessTokens` | Remote access session tokens (hashed) |
 
 ### Schema Changes
 
-Currently using `EnsureCreated()` — if the database file exists, it is used as-is. Future schema migrations will use EF Core Migrations:
+On startup `Program.cs` calls `DatabaseInitializer.Initialize(db)`: `EnsureCreated()` followed by idempotent SQL patches/backfills for schema additions (e.g., `Movies.HasNfo`, `WatchedMovies`, toolbox tables). EF Core Migrations currently keep only `InitialCreate`; new schema changes should follow this pattern (or add a formal migration for fresh databases):
 
 ```bash
 cd jav-manager-api
@@ -295,8 +374,9 @@ dotnet ef database update
 
 ## ⚠️ Known Issues
 
-- **Browser back button** — Scroll position restores to approximately the correct area but may be off by 1–2 rows
-- **H.265/HEVC** — Some browsers (especially Chromium-based on Windows) may not support HEVC hardware decoding. A warning banner will be displayed if detected
+- **H.265/HEVC** — Some browsers (especially Chromium-based on Windows) may not support HEVC hardware decoding. A warning banner will be displayed if detected; iOS/iPadOS uses the native player which supports HEVC.
+- **Toolbox environment** — NewMovie scanning requires Chrome/Edge (or Playwright Chromium). The JavSP `.venv` is not tracked by git; a fresh environment must install its dependencies (plus `playwright`, `beautifulsoup4`, `arrow`).
+- **No automated tests** — Verification relies on `npm run build`, `npm run lint`, `dotnet build` and manual checks.
 
 ---
 
@@ -304,7 +384,7 @@ dotnet ef database update
 
 This project is licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE) for the full text.
 
-Original project [JAV_MovieManager](https://github.com/4evergaeul/JAV_MovieManager) by [@4evergaeul](https://github.com/4evergaeul).
+Original project [JAV_MovieManager](https://github.com/4evergaeul/JAV_MovieManager) by [@4evergaeul](https://github.com/4evergaeul). Vendored JavSP is distributed under its own GPL-3.0 + Anti-996 terms.
 
 ---
 

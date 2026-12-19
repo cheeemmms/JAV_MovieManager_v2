@@ -5,6 +5,7 @@ import { AlertTriangle, Key, Loader2, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useSettings } from "@/services/settingsService"
+import { DataBackupCard } from "./DataBackupCard"
 import { MovieLibraryCard } from "./MovieLibraryCard"
 import { RemoteAccessPanel } from "./RemoteAccessPanel"
 import { defaultSettings, settingsSchema, settingsToForm, type SettingsForm } from "./settingsSchema"
@@ -95,6 +96,7 @@ export function SettingsViewer() {
           </div>
 
           <div className="space-y-6">
+            <DataBackupCard />
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">

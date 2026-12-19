@@ -72,6 +72,7 @@ JAV_MovieManager_v2/
 │   │   ├── HistoryController.cs        # 播放历史
 │   │   ├── SettingsController.cs       # KV 设置 + 远程访问管理
 │   │   ├── ImageController.cs          # 海报/背景/演员头像（无 NFO 懒截首帧）
+│   │   ├── DataController.cs           # 数据备份导出/导入（统计观看数据+工具箱配置+整体设置）
 │   │   ├── AuthController.cs           # Token 认证
 │   │   ├── ToolboxRecruitController.cs # 工具箱：关注名单/新作检查
 │   │   └── ToolboxJavspController.cs   # 工具箱：JavSP 设置/验证/运行/日志
@@ -133,12 +134,12 @@ JAV_MovieManager_v2/
 │   │   │   ├── dashboard/ (Dashboard, StatCards, TopChart, TrendChart, Heatmap,
 │   │   │   │              WatchlistSection, WatchlistPage)
 │   │   │   ├── actors/ (ActorGrid, ActorDetail, ActorProfile, ActorMoviesSection)
-│   │   │   ├── settings/ (SettingsViewer, MovieLibraryCard, RemoteAccessPanel,
-│   │   │   │             settingsSchema, SettingsInputField, CheckboxField)
+│   │   │   ├── settings/ (SettingsViewer, MovieLibraryCard, DataBackupCard,
+│   │   │   │             RemoteAccessPanel, settingsSchema, SettingsInputField, CheckboxField)
 │   │   │   └── auth/ (LoginPage)
 │   │   ├── hooks/ (useMediaQuery, usePlaybackRecording)
 │   │   ├── services/ (api, filterApi, movieService, actorService, statsService,
-│   │   │             settingsService, authService, toolboxService)
+│   │   │             settingsService, authService, toolboxService, dataService)
 │   │   ├── stores/ (filterStore, themeStore, playerStore, shuffleStore)
 │   │   ├── lib/ (constants, storage, authToken, filterRequest, actorUtils,
 │   │   │          scrollRestore, watchlistExport, utils)
@@ -278,7 +279,16 @@ Base URL: `http://localhost:5000/api`（Remote Access 开启为 `https://0.0.0.0
 | POST | `/stop` | 终止当前引擎进程树 |
 | GET | `/state?afterLog=N` | 状态/进度/累计计数/增量日志(`seq>N`)/结果列表 |
 
-### 4.6 Remote Access 安全模型
+### 4.6 数据备份 `/api/data`
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/data/export` | 导出 JSON 备份：`stats`（`PlaybackHistories` 明细 + `WatchedMovies` 片单快照）、`toolbox`（关注老师名单/上次检查日期 + `ToolboxJavspSettings`）、`settings`（整体 KV，排除 `AccessPassword`、旧 `JavSP:*`、`Toolbox:*`） |
+| POST | `/api/data/import` | 合并导入：播放明细按 `MovieId+StartedAt+Duration+Percentage` 去重且仅导入影片仍在库的记录（不在库仅导入片单快照，显示为已删除）；`WatchedMovies` 按 `ImdbId` upsert；`FollowedStars` 按 `JavbusId` 去重合并；设置覆盖同名键；JavSP 设置/上次检查日期覆盖恢复。返回各类计数 `BackupImportResult` |
+
+前端设置页「数据备份」卡片（`DataBackupCard`）提供 JSON 导出下载、选择文件校验、确认弹窗与导入结果提示；导入后刷新查询并重置设置表单。
+
+### 4.7 Remote Access 安全模型
 
 同前：本机 IP 免认证；外网/手机走 Token（`X-Auth-Token` header + `?token=` query 双通道），30 天有效、<7 天自动续期；密码存 `UserSettings.AccessPassword`=`salt:SHA256(password+salt)`；当前仓库 `appsettings.json` 为 `RemoteAccess.Enabled=true`（HTTPS:5000 + HTTP:5001）。
 
@@ -356,7 +366,7 @@ Base URL: `http://localhost:5000/api`（Remote Access 开启为 `https://0.0.0.0
 | `/toolbox` | ToolboxPage | 工具箱：关注与更新（RecruitPanel）/ JavSP 刮削（JavSpPanel） |
 | `/dashboard` | Dashboard | 统计仪表盘 + 观影片单入口 |
 | `/dashboard/watchlist` | WatchlistPage | 观影片单表格页（排序/筛选/导出 xlsx） |
-| `/settings` | SettingsViewer | 影片库/扫描/头像同步/远程访问 |
+| `/settings` | SettingsViewer | 影片库/扫描/头像同步/数据备份/远程访问 |
 | `/login` | LoginPage | Remote Access 登录 |
 
 顶栏顺序：**影片 · 演员 · 工具箱 · 统计 · 设置**。

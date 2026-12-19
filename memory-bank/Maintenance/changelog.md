@@ -29,6 +29,7 @@
 | 2026-12-19 | Q | 去冗余重构（branch `refactor/grand-rewrite`）：删除死代码/依赖、拆分大文件、统一前端存储/token/filterRequest/后端 SettingsStore/启动初始化/缩略图与字幕模块、primary constructor、修复原 lint 错误；代码量 10633→9352 行（-12%） |
 | 2026-12-19 | R | 顶栏新增“工具箱”：关注与更新（NewMovie 网页管理+检查更新）+ JavSP 刮削（运行页/日志窗口/设置页）；内部 Python 引擎 `Scraper/Engine/engine.py`；移除旧 JavScraperService/ScraperController/设置页卡片 |
 | 2026-12-19 | S | 完善工具箱：扫描目录/落盘目录分离与持久化；刮削后自动移动到落盘目录并直接入库；修复 poster 直接从 fanart 复制的问题（改为 JavSP 1.42 比例裁剪） |
+| 2026-12-19 | T | 修复顶栏搜索（cmdk 显式 `value` + `shouldFilter=false`）；新增设置页数据备份（`/api/data/export|import`：观看明细/片单快照/工具箱配置/整体设置 JSON 导出导入） |
 
 ---
 
@@ -143,3 +144,4 @@
 | 2026-12-19 | 阶段 Q：去冗余重构 + 拆分大文件 + lint 清零（-12% LOC） |
 | 2026-12-19 | 阶段 R：工具箱（NewMovie 关注更新 + 内部引擎 JavSP 运行/设置/日志） |
 | 2026-12-19 | 阶段 S：扫描/落盘目录语义、自动移动入库、poster 裁剪修复；记忆库同步至当前代码 |
+| 2026-12-19 | 阶段 T：顶栏搜索修复；数据备份导出/导入（设置页）；README 双语同步当前功能与开发说明 |

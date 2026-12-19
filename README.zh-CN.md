@@ -2,23 +2,23 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/.NET-9.0-512BD4?style=flat-square&logo=dotnet" alt=".NET 9" />
-  <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react" alt="React 18" />
-  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript" alt="TypeScript 5" />
-  <img src="https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite" alt="Vite" />
-  <img src="https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-6-3178C6?style=flat-square&logo=typescript" alt="TypeScript 6" />
+  <img src="https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite" alt="Vite 8" />
+  <img src="https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss" alt="Tailwind CSS 4" />
   <img src="https://img.shields.io/badge/shadcn/ui-latest-000000?style=flat-square&logo=shadcnui" alt="shadcn/ui" />
-  <img src="https://img.shields.io/badge/SQLite-3-003B57?style=flat-square&logo=sqlite" alt="SQLite" />
+  <img src="https://img.shields.io/badge/SQLite-3-003B57?style=flat-square&logo=sqlite" alt="SQLite 3" />
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="GPL-3.0 License" />
 </p>
 
 <p align="center">
-  <strong>一款内嵌网页播放器的现代化 JAV 影片管理器。</strong><br />
-  全面重写 — .NET 9 + React 18 + Tailwind CSS + DPlayer。
+  <strong>一款内嵌网页播放器与工具箱的现代化 JAV 影片管理器。</strong><br />
+  全面重写 — .NET 9 + React 19 + Tailwind CSS 4 + ArtPlayer。
 </p>
 
 ---
 
-> **本项目是对** [JAV_MovieManager](https://github.com/4evergaeul/JAV_MovieManager)（作者 [@4evergaeul](https://github.com/4evergaeul)）**的全面重写**。原项目基于 .NET 5 + React 17 + Ant Design 4 构建，依赖 PotPlayer 进行外部播放。v2 将整个技术栈重写为 .NET 9 + React 18 + TypeScript + Tailwind CSS + shadcn/ui，用内嵌 DPlayer 替代了 PotPlayer，实现浏览器内视频播放。
+> **本项目是对** [JAV_MovieManager](https://github.com/4evergaeul/JAV_MovieManager)（作者 [@4evergaeul](https://github.com/4evergaeul)）**的全面重写**。原项目基于 .NET 5 + React 17 + Ant Design 4 构建，依赖 PotPlayer 进行外部播放。v2 将整个技术栈重写为 .NET 9 + React 19 + TypeScript 6 + Tailwind CSS 4 + shadcn/ui，用内嵌 ArtPlayer（iOS/iPadOS 使用原生 `<video>`）替代了 PotPlayer，实现浏览器内视频播放。
 
 ---
 
@@ -42,49 +42,81 @@
 ## ✨ 功能特性
 
 ### 📀 媒体库
-- **虚拟滚动网格** — 流畅 60fps 浏览数千部影片（react-virtuoso）
-- **Blurhash 占位图** — Plex/Jellyfin 风格的模糊加载效果
+- **NFO 扫描** — 从 `.nfo` 元数据文件及同目录 poster/fanart 图片导入影片
+- **无 NFO / FC2 支持** — 文件名描述作为标题、首帧懒截封面；顶栏可切换 骑兵（有 NFO）/ 步兵（无 NFO）库别
+- **虚拟滚动网格** — 流畅浏览大量影片（react-virtuoso）
+- **Blurhash 占位图** — 海报加载前的模糊占位效果
 - **响应式列数** — 2–6 列自适应窗口宽度
-- **悬停预览** — Framer Motion 动画覆盖层，含播放按钮和元数据
+- **悬停预览** — 动画覆盖层，含播放按钮和元数据
+- **全局搜索** — 命令面板搜索（`/`），支持番号或标题
+- **收藏与快捷操作** — 评分/收藏、在资源管理器中定位文件
 
 ### 🔍 高级筛选
 - **多维筛选** — 演员、类型、标签、导演、片商、罩杯
-- **范围滑块** — 按发行年份、演员身高、演员年龄筛选
-- **评分 & 播放次数** — 查找观看最多或评分最高的内容
+- **范围筛选** — 发行年份、演员身高、演员年龄、评分、播放次数
 - **AND/OR 模式** — 切换交集/并集匹配
 - **保存筛选方案** — 保存和加载常用筛选组合
+- **激活筛选条** — 一键移除单个筛选条件
 - **右侧面板推入** — 筛选面板推挤内容而非覆盖
 
 ### 🎥 内嵌视频播放器
-- **DPlayer 整合** — 全功能 HTML5 播放器，H.265/HEVC 检测
+- **ArtPlayer 5.4（桌面端）** — 全功能 HTML5 播放器，H.265/HEVC 检测
+- **原生 `<video>`（iOS/iPadOS）** — 系统播放器，支持 AirPlay、PiP 与 HEVC
+- **缩略图预览** — 进度条悬浮显示 FFmpeg 生成的雪碧图 + WebVTT 缩略图（可配置开关）
 - **键盘快捷键** — 空格（播放/暂停）、←→（快进快退）、F（全屏）、Esc（返回）
-- **字幕支持** — 自动检测 `.srt` / `.ass` / `.vtt` 文件（UTF-8 自动转码）
+- **字幕支持** — 自动检测 `.srt` / `.ass` / `.vtt`，检测编码并统一转为 WebVTT
 - **播放历史** — 记录观看时长、进度和完成百分比
 - **续播提示** — 从上次退出的位置继续观看
 - **同女优推荐** — 在播放器中向下滚动查看同女优的其他影片
 
-### 📊 统计仪表盘
-- **概览卡片** — 影片总数、总观看时长、女优数量、平均评分
+### 📊 统计与观看记录
+- **概览卡片** — 影片总数、总播放次数/总时长、演员数、平均评分
 - **排行榜** — 观看最多的演员/类型/片商（Recharts 柱状图）
-- **30 天趋势** — 每日播放活动（Recharts 折线图）
+- **30 天趋势** — 每日播放活动（折线图）
 - **GitHub 风格热力图** — 全年播放活动可视化
+- **WatchedMovies 片单快照** — 只增不减，影片删库后记录仍保留；独立观看记录页支持排序/筛选与 `.xlsx` 导出
 
 ### 👤 演员浏览
-- **照片网格** — 使用本地照片浏览演员
-- **点击筛选** — 点击任意演员即可按该演员筛选媒体库
+- **照片网格与详情页** — 使用本地照片浏览演员及详细资料
+- **点击筛选** — 跳转到按该演员筛选的媒体库
 - **身体数据** — 身高、罩杯、三围及来自爬虫的评分数据
+- **头像同步** — 从 gfriends 头像库自动下载缺失头像并清理已不在库的演员照片
+- **收藏** — 收藏演员及浏览收藏影片
+
+### 🧰 工具箱
+- **关注与更新（NewMovie）** — 管理关注老师（手动添加、从演员库选择、导入 NewMovie `config.yaml` / `javbus_stars.md`），通过 Playwright（优先系统 Chrome/Edge）扫描 JavBus 新作，按老师分组并可分批在浏览器打开
+- **JavSP 刮削** — 内置 vendored JavSP 多站点刮削；扫描目录/落盘目录分离，普通/FC2/CID 抓取源可选，代理/超时/重试可配，实时进度/日志窗口/停止，结果表格
+- **自动移动与入库** — 刮削完成后移入 `<落盘目录>/<女优或 #未知女优>/[<ImdbId>] <标题>/`（含 NFO/图片/同名字幕）并自动更新/插入数据库；poster 按 JavSP 默认 1.42 比例从 fanart 裁剪生成
+
+### 📱 远程访问
+- **HTTPS + HTTP 双端口** — HTTPS:5000 提供页面/API，HTTP:5001 提供媒体流（兼容 Android Chrome 自签证书）
+- **Token 认证** — `X-Auth-Token` header + `?token=` query 双通道；30 天有效并自动续期
+- **局域网** — 本机 IP 免认证；外网/手机通过 `/login` 登录
+- **密码与会话管理** — 设置/修改访问密码，查看并注销活动会话
+
+### 💾 数据备份
+- **导出 / 导入（设置页）** — 单个 JSON 备份文件，包含：
+  - 统计与观看数据：完整播放明细（`PlaybackHistories`）与观看片单快照（`WatchedMovies`）
+  - 工具箱配置：关注老师名单 + 上次检查日期、JavSP 设置
+  - 整体设置：影片目录/演员照片目录、扫描选项、预览缩略图开关
+- **安全合并导入** — 保留现有数据；播放明细去重合并，影片不在库的历史明细跳过而片单快照仍导入（显示为已删除），关注老师按 JavBus UID 去重合并，设置项与 JavSP 配置覆盖
+- **不包含** — 访问密码哈希、访问令牌/会话、旧 `JavSP:*` 遗留键以及 `appsettings.json` 的远程访问配置
 
 ### 🎨 用户体验
 - **三种主题模式** — 浅色、深色、跟随系统
 - **随机播放** — Fisher-Yates 洗牌算法遍历全部收藏
 - **Toast 通知** — 非侵入式操作反馈
-- **滚动位置恢复** — 浏览器后退按钮回到之前浏览位置
+- **滚动位置恢复** — 浏览器后退回到之前浏览位置
+- **全站中文化** — 移动端友好布局
 
 ### ⚙️ 后端
-- **NFO 元数据扫描** — 从已有 `.nfo` 文件导入影片
-- **演员信息爬取** — 自动获取演员资料和身体数据
-- **SQLite 数据库** — 零配置、单文件数据库
+- **ASP.NET Core Web API（.NET 9）** — Controllers → Services → EF Core 9 → SQLite
+- **SQLite 数据库** — 零配置、单文件数据库；启动时由 `EnsureCreated()` + 幂等 SQL 补丁（`DatabaseInitializer`）初始化/升级
 - **HTTP Range 流传输** — 高效的视频流播放（支持拖拽进度条）
+- **演员信息爬取** — 自动获取演员资料和身体数据
+- **缩略图生成** — FFmpeg/FFprobe 雪碧图、WebVTT 与首帧封面
+- **内部 Python 引擎** — 子进程 JSONL 协议（`Scraper/Engine/engine.py`）驱动 NewMovie 扫描与 JavSP 刮削，避免阻塞 .NET 进程
+- **WPF 托盘壳** — `jav-manager-tray` 启动 API、健康检查后自动打开浏览器
 
 ---
 
@@ -92,8 +124,9 @@
 
 ### 前置要求
 - Windows 10/11（x64）
-- 按 `.nfo` 元数据文件组织的影片目录
+- 按 `.nfo` 元数据文件组织的影片目录（也支持无 NFO / FC2 文件）
 - 网页浏览器（推荐 Chrome、Edge 或 Firefox）
+- 可选：FFmpeg/FFprobe（用于进度条预览缩略图）
 
 ### 安装
 
@@ -104,10 +137,10 @@
 
 ### 首次配置
 
-1. 浏览器中打开 `http://localhost:5000`
-2. 点击导航栏中的 **Settings（设置）**
+1. 浏览器中打开 `http://localhost:5000`（启用远程访问时为 `https://localhost:5000`）
+2. 点击导航栏中的 **设置**
 3. 输入您的**影片目录路径**（即 `.nfo` 文件所在位置）
-4. 点击 **Scan（扫描）** 导入媒体库
+4. 点击 **开始扫描** 导入媒体库
 5. 等待扫描完成 — 您的影片将出现在首页
 
 ### 端口配置
@@ -118,9 +151,16 @@
 {
   "ApiSettings": {
     "Urls": "http://localhost:5000"
+  },
+  "RemoteAccess": {
+    "Enabled": true,
+    "Port": 5000,
+    "UseHttps": true
   }
 }
 ```
+
+当 `RemoteAccess:Enabled` 为 `true` 时，API 在 `RemoteAccess:Port`（5000）绑定 HTTPS，并在 `Port + 1`（5001）绑定媒体 HTTP 端口。
 
 ---
 
@@ -139,7 +179,7 @@
 6. 提示时输入 `yes` 确认
 7. 重启 `jav-manager-tray.exe`
 
-脚本会自动保留 `api\Data\`（数据库）和 `api\Logs\`（日志）目录。
+脚本会自动保留 `api\Data\`（数据库）和 `api\Logs\`（日志）目录。更新前后也可在 **设置 → 数据备份** 中将观看记录、工具箱配置与整体设置导出为 JSON 备份。
 
 ### 重置数据库
 
@@ -159,6 +199,8 @@ Remove-Item publish\api\Data\jav-manager.db
 - [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
 - [Node.js 20+](https://nodejs.org/)
 - [npm](https://www.npmjs.com/)（Node.js 自带）
+- 工具箱可选：Python 3.10–3.12，本地 venv 位于 `Scraper/JavSP/.venv`（安装 JavSP 依赖以及 `playwright`、`beautifulsoup4`、`arrow`），NewMovie 扫描需系统安装 Chrome/Edge。该 venv 被 git 忽略，需在新环境自行安装。
+- 可选：FFmpeg/FFprobe（用于预览缩略图）
 
 ### 克隆与安装
 
@@ -179,22 +221,26 @@ cd ..
 在两个终端中同时运行后端和前端：
 
 ```bash
-# 终端 1：启动 API
+# 终端 1：启动 API（数据库位于 jav-manager-api/Data）
 cd jav-manager-api
-dotnet run --launch-profile http
+dotnet run
 
-# 终端 2：启动开发服务器
+# 终端 2：启动开发服务器（/api 与 /images 代理到 5000）
 cd jav-manager-web
 npm run dev
 ```
 
-然后在浏览器打开 `http://localhost:5173`。Vite 开发服务器会自动将 API 请求代理到后端。
+然后在浏览器打开 `http://localhost:5173`。
 
 ### 生产构建
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1
+pwsh -ExecutionPolicy Bypass -File build.ps1
 ```
+
+脚本会构建前端、发布 API 到 `publish/api`、复制 `Scraper/`（含 `Engine/` 与 `JavSP/.venv`）、发布托盘程序到 `publish/` 并复制 `update.ps1`。构建前会先停止运行中的 `jav-manager-api` / `jav-manager-tray` 以释放文件锁。
+
+> **注意：** 重启托盘程序前必须执行 `build.ps1` 更新发布目录；仅执行 `dotnet build` / `npm run build` 只更新开发产物（`bin/` 与 `jav-manager-api/wwwroot`），托盘启动的 `publish/api` 不会变化。
 
 输出在 `publish/` 目录：
 
@@ -206,22 +252,26 @@ publish/
     ├── jav-manager-api.exe  # 后端服务器
     ├── wwwroot/             # 前端静态文件
     ├── *.dll                # .NET 程序集
-    ├── Data/                # SQLite 数据库（更新时保留）
-    └── Logs/                # Serilog 日志（更新时保留）
+    ├── Scraper/             # 内部 Python 引擎 + vendored JavSP + venv
+    ├── Data/                # SQLite 数据库（构建/更新时保留）
+    ├── Logs/                # Serilog 日志（构建/更新时保留）
+    └── Certs/               # 自签 HTTPS 证书（构建时保留）
 ```
 
 ### 代码质量检查
 
 ```bash
-# 前端类型检查
+# 前端类型检查 + 生产构建 + lint
 cd jav-manager-web
-npx tsc --noEmit
-npx eslint src/
+npm run build
+npm run lint
 
 # 后端编译检查
 cd jav-manager-api
 dotnet build
 ```
+
+当前 MVP 阶段暂无自动化测试，改动通过上述命令与手动验证确认。
 
 ---
 
@@ -229,61 +279,90 @@ dotnet build
 
 ```
 JAV_MovieManager_v2/
-├── jav-manager-api/           # .NET 9 后端
-│   ├── Controllers/           # REST API 端点
-│   ├── Services/              # 业务逻辑
-│   ├── Models/                # 实体模型与 DTO
-│   ├── Data/                  # EF Core DbContext 与迁移
-│   └── Program.cs             # 应用入口
+├── jav-manager-api/               # .NET 9 后端
+│   ├── Controllers/               # REST API 端点
+│   ├── Services/                  # 业务逻辑（影片查询/扫描、统计、流、工具箱）
+│   │   ├── Thumbnails/            # FFmpeg 执行 / 雪碧图生成
+│   │   ├── Subtitles/             # SRT/ASS → WebVTT 转换
+│   │   └── Toolbox/               # 内部引擎桥接、JavSP/NewMovie 任务服务
+│   ├── Models/                    # 实体模型与 DTO
+│   ├── Data/                      # EF Core DbContext 与迁移
+│   ├── Infrastructure/            # DatabaseInitializer、CertificateInitializer
+│   ├── Middleware/                # Token 认证、限流
+│   ├── Scraper/
+│   │   ├── Engine/engine.py       # 内部 Python 引擎（JSONL 协议）
+│   │   └── JavSP/                 # vendored JavSP + 本地 .venv（git 忽略）
+│   └── Program.cs                 # 应用入口
 │
-├── jav-manager-web/           # React 18 前端
+├── jav-manager-web/               # React 19 前端
 │   ├── src/
-│   │   ├── components/        # UI 组件
-│   │   │   ├── movies/        # MovieGrid, MovieCard, MovieDetail
-│   │   │   ├── player/        # VideoPlayer, DPlayerWrapper
-│   │   │   ├── filter/        # FilterPanel, ActorSearch, SavedFilters
-│   │   │   ├── dashboard/     # StatCards, TopChart, TrendChart, Heatmap
-│   │   │   ├── settings/      # SettingsViewer
-│   │   │   ├── actors/        # ActorGrid
-│   │   │   ├── layout/        # AppLayout, Navbar
-│   │   │   └── ui/            # shadcn/ui 基础组件
-│   │   ├── services/          # API hooks（TanStack Query）
-│   │   ├── stores/            # Zustand 状态管理
-│   │   ├── hooks/             # 自定义 React hooks
-│   │   └── types/             # TypeScript 类型定义
-│   └── vite.config.ts
+│   │   ├── components/
+│   │   │   ├── movies/            # MovieGrid, MovieCard, MovieDetail, BlurhashImage
+│   │   │   ├── player/            # VideoPlayer, ArtPlayerWrapper, NativeVideoPlayer
+│   │   │   ├── filter/            # FilterPanel, SearchBar, 各筛选分区, SavedFilters
+│   │   │   ├── dashboard/         # StatCards, TopChart, TrendChart, Heatmap, Watchlist
+│   │   │   ├── actors/            # ActorGrid, ActorDetail, ActorProfile, ActorMoviesSection
+│   │   │   ├── toolbox/           # ToolboxPage, RecruitPanel, JavSpPanel
+│   │   │   ├── settings/          # SettingsViewer, MovieLibraryCard, DataBackupCard, RemoteAccessPanel
+│   │   │   ├── auth/              # LoginPage
+│   │   │   ├── layout/            # AppLayout, Navbar, NfoModeToggle, ScrollToTop
+│   │   │   └── ui/                # shadcn/ui 基础组件
+│   │   ├── services/              # API hooks（TanStack Query）
+│   │   ├── stores/                # Zustand 状态管理
+│   │   ├── hooks/                 # 自定义 React hooks
+│   │   ├── lib/                   # 常量、storage、token、筛选请求、导出辅助
+│   │   └── types/                 # TypeScript 类型定义
+│   └── vite.config.ts             # build.outDir → ../jav-manager-api/wwwroot
 │
-├── jav-manager-tray/          # WPF 系统托盘程序
-│   └── MainWindow.xaml.cs     # 托盘图标 + API 生命周期管理
+├── jav-manager-tray/              # WPF 系统托盘程序
+│   └── MainWindow.xaml.cs         # 托盘图标 + API 生命周期管理
 │
-├── build.ps1                  # 一键生产构建脚本
-├── update.ps1                 # 用户端更新脚本
-└── memory-bank/               # 开发文档
-    ├── design-document.md
+├── build.ps1                      # 一键生产构建脚本
+├── update.ps1                     # 用户端更新脚本
+└── memory-bank/                   # 开发文档
     ├── architecture.md
     ├── tech-stack.md
-    └── Maintenance/           # 问题跟踪
+    ├── issues.md
+    └── Maintenance/               # plans.md, changelog.md
 ```
+
+### 前端路由
+
+| 路径 | 说明 |
+|---|---|
+| `/` | 媒体库网格（筛选、搜索、随机播放） |
+| `/movie/:imdbId` | 影片详情 |
+| `/play/:imdbId` | 视频播放 + 同演员推荐 |
+| `/actors`, `/actor/:name` | 演员列表 / 演员详情 |
+| `/toolbox` | 工具箱：关注与更新 / JavSP 刮削 |
+| `/dashboard` | 统计仪表盘 |
+| `/dashboard/watchlist` | 观看记录表格（排序/筛选/导出 xlsx） |
+| `/settings` | 影片库、数据备份、远程访问 |
+| `/login` | 远程访问登录 |
 
 ---
 
 ## 🗄️ 数据库
 
-项目使用单文件 SQLite 数据库，位于 `publish/api/Data/jav-manager.db`。
+项目使用单文件 SQLite 数据库，位于 `publish/api/Data/jav-manager.db`（开发模式为 `jav-manager-api/Data/jav-manager.db`）。
 
 ### 核心表
 | 表 | 说明 |
 |---|---|
-| `Movies` | 影片元数据（标题、年份、海报、文件路径） |
-| `Actors` | 演员资料（身体数据、评分） |
+| `Movies` | 影片元数据（番号主键、标题、年份、海报/背景、文件路径、播放统计、`HasNfo`） |
+| `Actors` | 演员资料（身体数据、评分、收藏） |
 | `Genres` / `Tags` | 分类标签 |
 | `MovieActors` / `MovieGenres` / `MovieTags` | 多对多关联 |
-| `PlaybackHistory` | 播放历史（开始时间、时长、完成百分比） |
-| `UserSettings` | 键值对应用设置 |
+| `PlaybackHistories` | 播放明细（开始/结束时间、时长、完成百分比） |
+| `WatchedMovies` | 观看片单快照（标题/演员/次数/时间），无外键，删库后保留 |
+| `FollowedStars` | 工具箱关注老师（名称、JavBus UID 唯一） |
+| `RecruitScanResults` | 最近一次 NewMovie 扫描结果 |
+| `UserSettings` | 键值对应用设置与工具箱配置 |
+| `AccessTokens` | 远程访问会话令牌（哈希存储） |
 
 ### 数据库结构变更
 
-当前使用 `EnsureCreated()` — 如果数据库文件已存在则直接使用。未来结构变更将使用 EF Core Migrations：
+启动时 `Program.cs` 调用 `DatabaseInitializer.Initialize(db)`：执行 `EnsureCreated()` 后运行幂等 SQL 补列/补表/回填（如 `Movies.HasNfo`、`WatchedMovies`、工具箱表）。EF Core Migrations 仅保留 `InitialCreate`；新增 schema 沿用此模式（或为全新数据库补充正式迁移）：
 
 ```bash
 cd jav-manager-api
@@ -295,8 +374,9 @@ dotnet ef database update
 
 ## ⚠️ 已知问题
 
-- **浏览器返回按钮** — 滚动位置恢复到大致位置，可能偏差 1-2 行
-- **H.265/HEVC** — 部分浏览器（尤其是 Windows 上的 Chromium 系）可能不支持 HEVC 硬件解码。检测到不支持会显示警告横幅
+- **H.265/HEVC** — 部分浏览器（尤其是 Windows 上的 Chromium 系）可能不支持 HEVC 硬件解码，检测到不支持会显示警告横幅；iOS/iPadOS 使用原生播放器支持 HEVC。
+- **工具箱环境** — NewMovie 扫描需要 Chrome/Edge（或 Playwright Chromium）；JavSP 的 `.venv` 未随 git 跟踪，新环境需安装 JavSP 依赖以及 `playwright`、`beautifulsoup4`、`arrow`。
+- **无自动化测试** — 当前通过 `npm run build`、`npm run lint`、`dotnet build` 及手动检查验证。
 
 ---
 
@@ -304,7 +384,7 @@ dotnet ef database update
 
 本项目基于 **GNU General Public License v3.0** 授权。详见 [LICENSE](LICENSE)。
 
-原始项目 [JAV_MovieManager](https://github.com/4evergaeul/JAV_MovieManager) 由 [@4evergaeul](https://github.com/4evergaeul) 创作。
+原始项目 [JAV_MovieManager](https://github.com/4evergaeul/JAV_MovieManager) 由 [@4evergaeul](https://github.com/4evergaeul) 创作。vendored JavSP 遵循其 GPL-3.0 + Anti-996 许可条款。
 
 ---
 

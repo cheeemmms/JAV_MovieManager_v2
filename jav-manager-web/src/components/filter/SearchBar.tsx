@@ -80,7 +80,7 @@ export function SearchBar({ externalOpen, onExternalOpenChange }: SearchBarProps
   )
 
   return (
-    <CommandDialog open={open} onOpenChange={setOpen}>
+    <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={false}>
       <CommandInput
         placeholder="按标题或番号搜索影片..."
         value={query}
@@ -93,6 +93,7 @@ export function SearchBar({ externalOpen, onExternalOpenChange }: SearchBarProps
             {results.map((movie) => (
               <CommandItem
                 key={movie.imdbId}
+                value={`${movie.imdbId} ${movie.title}`}
                 onSelect={() => handleSelect(movie.imdbId)}
                 className="flex flex-col items-start"
               >
