@@ -1,0 +1,4 @@
+# Generated portable Python runtime (see prepare-runtime.ps1)
+Runtime/
+__pycache__/
+*.pyc

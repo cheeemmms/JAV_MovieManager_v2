@@ -1,7 +1,7 @@
 # 项目架构
 
 > 项目路径：`D:\Personal_file\VibeCoding\Program\JAV_MovieManager_v2`
-> 最后同步：2026-12-19
+> 最后同步：2026-12-26
 
 ---
 
@@ -34,7 +34,7 @@
 │              │ Scraper/Engine/engine.py             │ │
 │              │  - newmovie_scan（NewMovie 关注更新）  │ │
 │              │  - javsp_scan（JavSP 多站点刮削）      │ │
-│              │ 依赖 Scraper/JavSP（vendored + venv）  │ │
+│              │ 依赖 JavSP + 便携 Runtime（python）    │ │
 │              └──────────────────────────────────────┘ │
 └──────────────────┬───────────────────────────────────┘
                    │ HTTP REST API
@@ -113,8 +113,11 @@ JAV_MovieManager_v2/
 │   │   └── Migrations/                 # 仅 InitialCreate
 │   ├── Scraper/
 │   │   ├── Engine/engine.py            # 内部抓取引擎（统一 JSONL 协议）
-│   │   └── JavSP/                      # vendored JavSP + config/data/image + .venv
-│   │       └── bridge.py               # 旧版桥接脚本（已弃用，无调用）
+│   │   ├── JavSP/                      # vendored JavSP + config/data/image
+│   │   │   └── bridge.py               # 旧版桥接脚本（已弃用，无调用）
+│   │   ├── Runtime/python/             # 便携 Python 3.11.9（embeddable，gitignore）
+│   │   ├── prepare-runtime.ps1         # 生成便携运行时（uv 安装 + 自检）
+│   │   └── requirements-runtime.txt    # 固定版本运行时依赖（40 包）
 │   ├── appsettings.json
 │   └── Program.cs                      # 组合根/DI/端口/中间件
 │
@@ -244,6 +247,8 @@ Base URL: `http://localhost:5000/api`（Remote Access 开启为 `https://0.0.0.0
 
 `/poster/{imdbId}`（无 NFO 无封面时懒截视频首帧）、`/fanart/{imdbId}`、`/actor/{name}`。
 
+- `/poster`、`/fanart` 在数据库路径不存在时按影片目录回退查找 `poster.jpg`/`fanart.jpg`、`{ImdbId}-poster.jpg`/`{ImdbId}-fanart.jpg` 或文件名含 `poster`/`fanart` 的图片，找到后回写数据库路径自愈（兼容旧库无番号命名与引擎临时命名）。
+
 ### 4.4 演员 / 统计 / 历史 / 设置/认证 / 元数据
 
 - Actors: GET `/api/actors?search=`、GET `/{name}`、GET `/{name}/stats`、GET `/favorites`、`/local`、POST `/filter`、POST `/favorite/{name}`、POST `/scrape`、POST `/sync-avatars`
@@ -307,13 +312,13 @@ Base URL: `http://localhost:5000/api`（Remote Access 开启为 `https://0.0.0.0
   - `{"type":"result", ...}`
   - `{"type":"done","summary":{...}}`
   - 错误 `{"type":"error","message":...}`；stderr 非 JSON 行按 warn/error 记入日志。
-- 环境：`Scraper/JavSP/.venv/Scripts/python.exe`（Python 3.11.9）。除 JavSP 依赖外，本机 venv 额外安装了 `playwright`、`beautifulsoup4`、`arrow` 供 NewMovie 扫描使用。TQDM 已静默。
+- 环境：`Scraper/Runtime/python/python.exe`（官方 Python 3.11.9 embeddable 便携运行时，可随程序目录移动；`python311._pth` 启用 `Lib\site-packages` 与 `import site`）。依赖由 `Scraper/prepare-runtime.ps1` 按 `Scraper/requirements-runtime.txt` 用 uv 安装（`playwright`、`beautifulsoup4`、`arrow` 等共 40 个运行时包，无开发工具）；`Runtime/` 被 gitignore，`build.ps1` 构建时自动生成并复制。`ToolboxEngine` 启动前做一次单例缓存自检（关键模块 import + `sys.prefix == sys.base_prefix`），子进程移除 `PYTHONHOME/PYTHONPATH`、设 `PYTHONNOUSERSITE=1`；TQDM 已静默。
 
 ### 5.2 关注与更新（NewMovie）
 
 1. 前端导入/管理 `FollowedStars`；显示 `在库 · N 部` / `未入库`。
 2. `POST /scan`：Controller 读取关注名单与 JavSP 设置里的 `proxyUrl`，`ToolboxRecruitService` 启动引擎 `newmovie_scan`（`stars`, `startDate`, `proxy`, `headless=true`, delay 3–7s）。
-3. 引擎用 Playwright（优先系统 Chrome/Edge，找不到则 Playwright Chromium）访问 `https://www.javbus.com/star/{uid}`，解析 `.movie-box` 标题/链接/日期，按截止日期过滤并排除 VR；输出结构化结果。
+3. 引擎用 Playwright（动态探测系统 Chrome/Edge：注册表 App Paths 的 HKLM/HKCU 64/32 视图、PATH、`PROGRAMFILES`/`PROGRAMW6432`/`PROGRAMFILES(X86)`/`LOCALAPPDATA` 下的标准安装路径；不硬编码盘符/用户目录。未探测到则尝试 Playwright 自带 Chromium（包内未分发），仍失败时给出安装 Chrome/Edge 的明确错误）访问 `https://www.javbus.com/star/{uid}`，解析 `.movie-box` 标题/链接/日期，按截止日期过滤并排除 VR；输出结构化结果。
 4. 完成后服务清空并写入 `RecruitScanResults`，更新 `Toolbox:Recruit:LastRunDate=今天`；`ToolboxRecruitService` 仅内存进度（重启丢失）。
 5. 前端按老师分组展示，支持停止；点击“在浏览器打开本轮新作”由后端分批（前端每批 20 开）打开浏览器，避免浏览器弹窗拦截。
 
@@ -339,7 +344,7 @@ Base URL: `http://localhost:5000/api`（Remote Access 开启为 `https://0.0.0.0
    - `queryId = get_id(videoPath) || imdbId`，`data_src=guess_av_type(queryId)`（解决 FC2 等远程番号与本地主键不同）；
    - 多线程并发调用该类型抓取源（优先 `parse_clean_data`，否则 `parse_data`），按字段合并出 `MovieInfo`；
    - 写 NFO：文件名 `{管理器ImdbId}.nfo`，标题首 token 用管理器 ImdbId，补齐 `<year>/<release>/<premiered>`，genres 同时写 `<genre>`/`<tag>`，actors 写子节点；
-   - 下载图片：`{ImdbId}-fanart.jpg` = 横版封面（`big_cover` 或 `cover`）；`{ImdbId}-poster.jpg` = 用 JavSP `get_cropper(Cfg().summarizer.cover.crop.engine)` 从 fanart 按默认比例 **1.42** 裁剪生成（修复过此前直接复制 fanart 的 bug）；临时文件 `.tmp` 保存需显式 `format="JPEG"`；
+   - 下载图片：引擎临时写 `{ImdbId}-fanart.jpg` = 横版封面（`big_cover` 或 `cover`）；`{ImdbId}-poster.jpg` = 用 JavSP `get_cropper(Cfg().summarizer.cover.crop.engine)` 从 fanart 按默认比例 **1.42** 裁剪生成（修复过此前直接复制 fanart 的 bug）；临时文件 `.tmp` 保存需显式 `format="JPEG"`；引擎先按 `{ImdbId}-*` 临时落盘避免同目录多影片冲突，`ApplyResultsAsync` 最终移入/保留在落盘目录时统一改名为 `poster.jpg` / `fanart.jpg`（与旧库命名一致）；
    - result 返回字段：`imdbId, queryId, status, title, plot, releaseDate, duration, studio, director, genres[], actors[], posterPath, fanartPath, nfoPath, hasNfoWritten, error`。
 5. .NET 流式更新进度/日志/结果；成功后 `ApplyResultsAsync`：
    - 对每个 ok 结果，若源视频不在 `libraryDirectory` 下：创建目标目录 `<libraryDirectory>/<女优或#未知女优>/[<ImdbId>] <标题>`（非法字符替换、目录名截断 80 字符），移动视频、同名字幕（`.srt/.ass/.vtt`）、poster/fanart/NFO；
@@ -397,6 +402,6 @@ Base URL: `http://localhost:5000/api`（Remote Access 开启为 `https://0.0.0.0
 - **ImdbId 正则**: `[A-Z]{4}-\d{3,}` + 宽松 `[A-Z]{3,5}-\d{2,5}` + FC2 `FC2-PPV-\d{4,}|FC2-\d{4,}`。
 - **无 NFO / FC2**: `HasNfo=false`，文件名描述作标题，首帧懒加载作封面；扫描/刮削时保持旧库 ID 不被 FC2 查询号覆盖。
 - **JavSP/NewMovie 引擎**: 必须子进程；代理写入合并后的临时 config（`network.proxy_server`）而非旧错误环境变量；设置修改需同步 `ToolboxJavspSettings`。
-- **构建**: `build.ps1` 构建前端→发布 API 到 `publish/api`（保留 Data/Logs/Certs）→复制整个 `Scraper/`（含 `Engine/` 与 `JavSP/.venv`）→发布托盘/复制 update.ps1。
-- **venv 注意**: `Scraper/JavSP/.venv` 是本地目录（未被 git 跟踪，`.gitignore` 忽略），`build.ps1` 直接复制；新环境需安装 JavSP 依赖 + `playwright beautifulsoup4 arrow`（Python 3.10–3.12）。
+- **构建**: `build.ps1` 构建前端→调用 `Scraper/prepare-runtime.ps1` 生成/校验便携运行时→发布 API 到 `publish/api`（保留 Data/Logs/Certs）→复制 `Scraper/`（含 `Engine/`、`JavSP/`、`Runtime/`，并清理旧 `.venv` 与 `__pycache__`）→发布托盘/复制 update.ps1。
+- **便携运行时注意**: `Scraper/Runtime/` 是构建生成目录（gitignore），不依赖本机安装的 Python/venv；`prepare-runtime.ps1` 需要 `uv`（缺失时明确报错），用 Python 3.11.9 官方 embeddable + 固定版本依赖，marker 按 Python 版本与依赖清单哈希跳过重复安装；直连 PyPI 慢时可通过 `-IndexUrl` 指定镜像。新环境首次构建需联网下载 embeddable zip 与依赖；旧 `JavSP/.venv` 已废弃删除。
 - **无测试**: MVP 阶段，无自动化测试；改动用 `npm run build && npm run lint` 与 `dotnet build` 验证。

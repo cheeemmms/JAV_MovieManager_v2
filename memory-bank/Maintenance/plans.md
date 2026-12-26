@@ -118,14 +118,15 @@ HTTPS:5000（页面 + API）+ HTTP:5001（媒体）。`Program.cs` 按 `RemoteAc
 
 ### 内部抓取引擎（NewMovie + JavSP）
 
-- 入口：`Scraper/Engine/engine.py --input <json>`，由 `ToolboxEngine` 以子进程启动（Python: `Scraper/JavSP/.venv/Scripts/python.exe`，工作目录 `Scraper/JavSP`）。
+- 入口：`Scraper/Engine/engine.py --input <json>`，由 `ToolboxEngine` 以子进程启动（Python: `Scraper/Runtime/python/python.exe`，便携运行时；工作目录 `Scraper/JavSP`）。启动前 `ToolboxEngine` 单例缓存式自检：关键模块 import + `sys.prefix == sys.base_prefix`；子进程移除 `PYTHONHOME/PYTHONPATH` 并设 `PYTHONNOUSERSITE=1`。
+- 便携运行时：官方 Python 3.11.9 embeddable（`Scraper/Runtime/python`，修改 `python311._pth` 启用 `Lib\site-packages` 与 `import site`），由 `Scraper/prepare-runtime.ps1` 按 `Scraper/requirements-runtime.txt` 用 uv 安装（支持 `-IndexUrl` 指定 PyPI 镜像，marker 按 Python 版本 + 清单哈希跳过重复安装）；`Runtime/` gitignore，不依赖本机 Python，旧 `JavSP/.venv` 已废弃。
 - 协议：stdout JSONL（`log/progress/result/done/error`）；stderr 非 JSON 行作为 warn/error 日志。新增功能保持事件结构向后兼容。
 - 配置：
   - 输入 JSON 由 .NET 生成（`ToolboxEngine.Start(payload)`，camelCase）。
   - JavSP 配置：引擎读 vendored `config.yml`，与设置覆盖深度合并写入临时 YAML，再通过 `sys.argv=['engine','-c',temp]` 在 import `javsp.config` 前让 confz 加载；**代理写入 `network.proxy_server`**。
-  - JavSP 模块永远只在子进程内导入；NewMovie 使用 playwright + bs4 + arrow（系统 Chrome/Edge 优先）。
+  - JavSP 模块永远只在子进程内导入；NewMovie 使用 playwright + bs4 + arrow（动态探测系统 Chrome/Edge：注册表 App Paths、PATH、`PROGRAMFILES`/`LOCALAPPDATA` 等标准目录；不硬编码盘符/用户目录，Playwright Chromium 仅作未随包的回退）。
 - NewMovie（`newmovie_scan`）：遍历关注名单抓 JavBus 女优页，日期过滤 + 排除 VR；结果由 `ToolboxRecruitService` 保存到 `RecruitScanResults`，并更新 `Toolbox:Recruit:LastRunDate`。前端手动点击经 `POST /api/toolbox/recruit/open` 由服务端在默认浏览器分批打开（仅 javbus.com）。
-- JavSP（`javsp_scan`）：.NET 用 `FileScannerService.ScanFiles(scanDir,-1,true)` 生成 targets；引擎按 `get_id(videoPath)` 远程查询、用管理器 `imdbId` 落盘。写 NFO `{imdbId}.nfo`（title 首 token=imdbId，补 year/release），下载 `{imdbId}-fanart.jpg`，并用 JavSP cropper（默认比例 1.42）从 fanart 裁剪 `{imdbId}-poster.jpg`。
+- JavSP（`javsp_scan`）：.NET 用 `FileScannerService.ScanFiles(scanDir,-1,true)` 生成 targets；引擎按 `get_id(videoPath)` 远程查询、用管理器 `imdbId` 落盘。写 NFO `{imdbId}.nfo`（title 首 token=imdbId，补 year/release），引擎临时下载 `{imdbId}-fanart.jpg` 并用 JavSP cropper（默认比例 1.42）从 fanart 裁剪 `{imdbId}-poster.jpg`；`ApplyResultsAsync` 落盘时最终统一改名为 `fanart.jpg` / `poster.jpg`（与旧库一致）。
 - 自动入库：`ToolboxJavspService.ApplyResultsAsync` 将源文件移入 `落盘目录/<女优|#未知女优>/[<imdbId>] <标题>/`（含 NFO/图片/同名字幕），再 `MovieService.InsertMoviesAsync(..., forceUpdate:true)`；**禁止用子目录结果做 DeleteNonExistentMoviesAsync**。源已在落盘目录内则不移动。
 - 目录约定：`scanDirectory` = 待刮削/整理来源（默认空，填写持久化）；`libraryDirectory` = 落盘目录（默认解析为 `MovieDirectory`）。
 - 设置存储：`UserSettings` key `Toolbox:JavSP:Settings`（JSON `ToolboxJavspSettings`）；旧 `JavSP:ProxyPort` 仅在无新设置时迁移为 `proxyUrl`。

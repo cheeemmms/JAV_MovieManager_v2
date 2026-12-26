@@ -112,6 +112,9 @@
 - **图片文件名**: 引擎写 `{imdbId}-fanart.jpg` 与 `{imdbId}-poster.jpg`、`{imdbId}.nfo`；后端移动时连带同名字幕
 - **tqdm 日志噪音**: 在引擎内 monkeypatch `tqdm.__init__` 强制 `disable=True`（`.NET` 同时设置 TQDM_DISABLE）
 - **poster 修复**: `.tmp` 临时文件保存必须传 `format="JPEG"`，否则 PIL 报 `unknown file extension: .tmp` 并回退成 fanart 复制；修复后实测 MIMK-149 fanart 800×538、poster 378×538
+- **图片路径失配（2026-12-26）**: 旧库 6 部（MIMK-149、SIMP-025、PIYO-241、NHDTC-270、MUKD-600、ZODY-002）磁盘为 `poster.jpg`/`fanart.jpg`，DB 仍记录 `{id}-poster.jpg`/`{id}-fanart.jpg`，`ImageController` 只查 DB 路径返回 204 导致双海报不显示；`/image/poster`、`/image/fanart` 增加目录回退查找并回写 DB 自愈。JavSP 刮削引擎仍临时写带番号图片避免同目录冲突，`ApplyResultsAsync` 落盘后统一改名为 `poster.jpg`/`fanart.jpg` 与旧库一致
+- **便携 Python 运行时（2026-12-26）**: 旧 `Scraper/JavSP/.venv/pyvenv.cfg` 硬编码 `C:\Users\yongl\.pyenv\...`，换机后报 `No Python at ...`（exit 103）。改为官方 Python 3.11.9 embeddable 放 `Scraper/Runtime/python`，`python311._pth` 加入 `Lib\site-packages` 与 `import site`；`requirements-runtime.txt` 固定 40 个运行时包（剔除 cx_Freeze/pytest 等开发工具），`prepare-runtime.ps1` 用 uv 安装并自检；Runtime 约 202MB，略小于旧 .venv（221MB）。旧 `.venv` 已删除，build.ps1 自动生成/校验运行时并排除 `.venv`/`__pycache__`
+- **系统浏览器动态探测（2026-12-26）**: `engine.py` 移除硬编码 `C:\Program Files`，改为注册表 App Paths（HKLM/HKCU × 64/32 视图）、PATH、环境变量标准目录发现 Chrome/Edge；本机成功探测到 Edge 并用它启动 Playwright。不随包分发 Chromium，找不到时给出安装 Chrome/Edge 的明确错误
 - **自动入库**: 直接调用 `MovieService.InsertMoviesAsync(..., forceUpdate:true)` 更新/新建记录，不再全库 rescan
 - **移动规则**: 仅当源视频不在落盘目录内时移动；目标路径 `落盘目录/<首位女优或 #未知女优>/[<imdbId>] <标题>`，目录名清洗非法字符并截断 80 字；已存在目标用 overwrite 覆盖
 - **旧 SetState-in-Effect**: JavSpPanel 将运行/设置拆成子组件，分别在 mount 时用 props 初始化 state；RecruitPanel 的 openedCount 用 `{scannedAt,count}` 状态派生
@@ -147,3 +150,5 @@
 | 2026-12-19 | 阶段 S：扫描/落盘目录语义、自动移动入库、poster 裁剪修复；记忆库同步至当前代码 |
 | 2026-12-19 | 阶段 T：顶栏搜索修复；数据备份导出/导入（设置页）；README 双语同步当前功能与开发说明 |
 | 2026-12-19 | 阶段 U：全新编译发布 v3.0.0（GitHub Release，排除个人数据）；`refactor/grand-rewrite` 合并至主线 `main`/`origin/master` |
+| 2026-12-26 | 修复部分影片图片路径失配导致双海报不显示；JavSP 落盘图片统一命名 `poster.jpg`/`fanart.jpg` |
+| 2026-12-26 | 刮削器改为便携 Python 运行时（`Scraper/Runtime` + `prepare-runtime.ps1` + `requirements-runtime.txt`）；NewMovie 浏览器动态探测系统 Chrome/Edge；build.ps1 集成运行时生成 |

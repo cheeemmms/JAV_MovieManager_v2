@@ -55,9 +55,9 @@
 | 引擎入口 | `jav-manager-api/Scraper/Engine/engine.py`（子进程，JSONL 事件输出） |
 | 能力 | `newmovie_scan`：Playwright 抓 JavBus 女优新作；`javsp_scan`：JavSP 多站点元数据/图片/NFO |
 | JavSP 源码 | `jav-manager-api/Scraper/JavSP/`（vendored，含 `config.yml`、`data/`、`image/`）；旧 `bridge.py` 已弃用无引用 |
-| Python 运行时 | `Scraper/JavSP/.venv`（Python 3.11.9，JavSP 要求 3.10–3.12；本地目录未被 git 跟踪，build.ps1 打包时复制） |
-| 额外 Python 依赖 | `playwright`、`beautifulsoup4`、`arrow`（用于 NewMovie 扫描；Playwright 优先调用系统 Chrome/Edge） |
-| 浏览器依赖 | NewMovie 抓取需系统安装 Chrome 或 Edge（或 Playwright 自带 Chromium） |
+| Python 运行时 | `Scraper/Runtime/python`（官方 Python 3.11.9 embeddable，便携可随目录移动；由 `Scraper/prepare-runtime.ps1` 用 uv 按 `requirements-runtime.txt` 安装，gitignore，build.ps1 打包时生成/复制） |
+| 额外 Python 依赖 | `playwright`、`beautifulsoup4`、`arrow` 等共 40 个运行时包（见 `Scraper/requirements-runtime.txt`，不含 cx_Freeze/pytest 等开发工具） |
+| 浏览器依赖 | NewMovie 动态探测系统 Chrome/Edge（注册表 App Paths + PATH + `PROGRAMFILES`/`LOCALAPPDATA` 标准目录），不随包分发 Chromium；找不到时提示安装 Chrome/Edge |
 | 代理 | 合并进临时 JavSP YAML（`network.proxy_server`）并通过 `-c` 传给 JavSP；同时兼容正确环境变量 `JAVSP_NETWORK.PROXY_SERVER` |
 | 许可 | GPL-3.0 + Anti-996，随仓库保留声明 |
 
@@ -76,7 +76,7 @@
 
 | 项目 | 说明 |
 |---|---|
-| 构建脚本 | `build.ps1`：前端 `npm run build` → API `dotnet publish` 到 `publish/api`（保留 `Data`/`Logs`/`Certs`）→ 复制 `Scraper/`（含 `Engine/` 与 `JavSP/.venv`）→ 发布托盘到 `publish/` |
+| 构建脚本 | `build.ps1`：前端 `npm run build` → 调用 `Scraper/prepare-runtime.ps1` 生成便携运行时 → API `dotnet publish` 到 `publish/api`（保留 `Data`/`Logs`/`Certs`）→ 复制 `Scraper/`（含 `Engine/`、`JavSP/`、`Runtime/`，排除旧 `.venv`）→ 发布托盘到 `publish/` |
 | 更新脚本 | `update.ps1` 随发布产物复制到 `publish/` |
 | 运行入口 | `publish/jav-manager-tray.exe` |
 | 分支 | 主线 `main`（已推送 `origin/master`）；`refactor/grand-rewrite` 已合并入主线；GitHub Release 最新为 `v3.0.0` |

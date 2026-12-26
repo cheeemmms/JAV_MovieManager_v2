@@ -36,3 +36,5 @@
 | 2026-12-19 | 新一轮记忆库同步检查：工具箱/内部刮削引擎/posters 修复均已完成并验证，仍无待解决项 |
 | 2026-12-19 | 修复顶栏搜索无效（cmdk 异步挂载过滤死锁）；新增数据导出/导入功能并验证，无新增待解决项 |
 | 2026-12-19 | 发布 v3.0.0 并合并重构分支至主线；本 session 结束，无待解决项 |
+| 2026-12-26 | 修复部分影片双海报不显示（ImageController 目录回退 + DB 路径自愈）；JavSP 落盘海报/fanart 统一为 `poster.jpg`/`fanart.jpg` |
+| 2026-12-26 | 刮削 Python 改为便携运行时（`Scraper/Runtime/python` + `prepare-runtime.ps1` + `requirements-runtime.txt`），移除本机 `.venv` 依赖；NewMovie 浏览器改为动态探测系统 Chrome/Edge；`build.ps1` 集成运行时生成与打包 |

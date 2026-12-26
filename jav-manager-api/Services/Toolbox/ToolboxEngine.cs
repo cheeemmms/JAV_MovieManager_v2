@@ -12,16 +12,18 @@ public class ToolboxEngine(IWebHostEnvironment env)
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    public string JavspDir => Path.Combine(env.ContentRootPath, "Scraper", "JavSP");
-    public string EngineScript => Path.Combine(env.ContentRootPath, "Scraper", "Engine", "engine.py");
-    public string PythonPath => Path.Combine(JavspDir, ".venv", "Scripts", "python.exe");
+    private readonly object _runtimeLock = new();
+    private bool _runtimeVerified;
+
+    public string ScraperDir => Path.Combine(env.ContentRootPath, "Scraper");
+    public string JavspDir => Path.Combine(ScraperDir, "JavSP");
+    public string EngineScript => Path.Combine(ScraperDir, "Engine", "engine.py");
+    public string PythonRuntimeDir => Path.Combine(ScraperDir, "Runtime", "python");
+    public string PythonPath => Path.Combine(PythonRuntimeDir, "python.exe");
 
     public (Process Process, string InputFile) Start(object payload)
     {
-        if (!File.Exists(PythonPath))
-            throw new FileNotFoundException($"内置 Python 运行环境不存在: {PythonPath}");
-        if (!File.Exists(EngineScript))
-            throw new FileNotFoundException($"抓取引擎脚本不存在: {EngineScript}");
+        EnsureRuntime();
 
         var inputFile = Path.Combine(Path.GetTempPath(), $"javm_engine_{Guid.NewGuid():N}.json");
         File.WriteAllText(inputFile, JsonSerializer.Serialize(payload, JsonOptions), new UTF8Encoding(false));
@@ -40,6 +42,9 @@ public class ToolboxEngine(IWebHostEnvironment env)
         psi.ArgumentList.Add(EngineScript);
         psi.ArgumentList.Add("--input");
         psi.ArgumentList.Add(inputFile);
+        psi.Environment.Remove("PYTHONHOME");
+        psi.Environment.Remove("PYTHONPATH");
+        psi.Environment["PYTHONNOUSERSITE"] = "1";
         psi.Environment["PYTHONIOENCODING"] = "utf-8";
         psi.Environment["PYTHONUTF8"] = "1";
         psi.Environment["TQDM_DISABLE"] = "1";
@@ -55,6 +60,61 @@ public class ToolboxEngine(IWebHostEnvironment env)
             TryDelete(inputFile);
             process.Dispose();
             throw;
+        }
+    }
+
+    private void EnsureRuntime()
+    {
+        if (!File.Exists(PythonPath))
+            throw new FileNotFoundException($"内置便携 Python 运行环境不存在: {PythonPath}。请重新运行 build.ps1 或 Scraper/prepare-runtime.ps1 生成运行时。");
+        if (!File.Exists(EngineScript))
+            throw new FileNotFoundException($"抓取引擎脚本不存在: {EngineScript}");
+
+        if (_runtimeVerified) return;
+        lock (_runtimeLock)
+        {
+            if (_runtimeVerified) return;
+
+            const string smokeCode =
+                "import sys, lxml, PIL, cryptography, yaml, bs4, arrow, win32crypt, playwright.sync_api; " +
+                "from lxml.html.clean import Cleaner; " +
+                "assert getattr(sys, 'base_prefix', '') == sys.prefix, f'非便携运行时: base_prefix={sys.base_prefix}, prefix={sys.prefix}'";
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = PythonPath,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8,
+            };
+            psi.ArgumentList.Add("-c");
+            psi.ArgumentList.Add(smokeCode);
+            psi.Environment.Remove("PYTHONHOME");
+            psi.Environment.Remove("PYTHONPATH");
+            psi.Environment["PYTHONNOUSERSITE"] = "1";
+            psi.Environment["PYTHONUTF8"] = "1";
+
+            using var process = Process.Start(psi)
+                ?? throw new InvalidOperationException($"无法启动内置便携 Python 运行时: {PythonPath}");
+            var stdoutTask = process.StandardOutput.ReadToEndAsync();
+            var stderrTask = process.StandardError.ReadToEndAsync();
+            if (!process.WaitForExit(15000))
+            {
+                Kill(process);
+                throw new InvalidOperationException("内置便携 Python 运行时自检超时。请重新运行 build.ps1 或 Scraper/prepare-runtime.ps1。");
+            }
+            Task.WaitAll(stdoutTask, stderrTask);
+            if (process.ExitCode != 0)
+            {
+                var detail = stderrTask.Result.Trim();
+                throw new InvalidOperationException(
+                    $"内置便携 Python 运行时自检失败 (退出码 {process.ExitCode})。请重新运行 build.ps1 或 Scraper/prepare-runtime.ps1 生成运行时。" +
+                    (string.IsNullOrEmpty(detail) ? "" : $"\n{detail}"));
+            }
+            _runtimeVerified = true;
         }
     }
 

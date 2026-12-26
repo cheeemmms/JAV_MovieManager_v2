@@ -333,14 +333,22 @@ public class ToolboxJavspService(IServiceScopeFactory scopeFactory, ToolboxEngin
                         }
                     }
 
-                    posterPath = MoveCompanion(r.PosterPath, destDir);
-                    fanartPath = MoveCompanion(r.FanartPath, destDir);
                     MoveCompanion(r.NfoPath, destDir);
                     AddLog("info", $"已移动到落盘目录: {r.ImdbId} -> {destDir}");
                 }
                 catch (Exception moveEx)
                 {
                     AddLog("error", $"移动文件失败 {r.ImdbId}: {moveEx.Message}");
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(libraryDirectory) && IsUnderDirectory(videoPath, libraryDirectory))
+            {
+                var finalDir = Path.GetDirectoryName(videoPath);
+                if (!string.IsNullOrEmpty(finalDir))
+                {
+                    posterPath = MoveImageCompanion(r.PosterPath, finalDir, "poster.jpg");
+                    fanartPath = MoveImageCompanion(r.FanartPath, finalDir, "fanart.jpg");
                 }
             }
 
@@ -431,6 +439,22 @@ public class ToolboxJavspService(IServiceScopeFactory scopeFactory, ToolboxEngin
         try
         {
             var dest = Path.Combine(destDir, Path.GetFileName(path));
+            if (!string.Equals(Path.GetFullPath(path), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
+                File.Move(path, dest, overwrite: true);
+            return dest;
+        }
+        catch
+        {
+            return path;
+        }
+    }
+
+    private static string? MoveImageCompanion(string? path, string destDir, string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path)) return path;
+        try
+        {
+            var dest = Path.Combine(destDir, fileName);
             if (!string.Equals(Path.GetFullPath(path), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
                 File.Move(path, dest, overwrite: true);
             return dest;

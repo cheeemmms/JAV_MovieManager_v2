@@ -96,17 +96,76 @@ def log(level, message):
 
 # ---------------------------------------------------------------- newmovie_scan
 
+def _browser_candidates():
+    """动态收集本机 Chrome/Edge 可执行文件候选路径，不写死盘符或用户目录。"""
+    candidates = []
+
+    def add(path):
+        if path:
+            normalized = os.path.normpath(os.path.expandvars(str(path).strip().strip('"')))
+            if normalized not in candidates:
+                candidates.append(normalized)
+
+    # 1) 注册表 App Paths（Chrome / Edge 安装时写入）
+    if os.name == "nt":
+        try:
+            import winreg
+            subkeys = [
+                r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe",
+                r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe",
+            ]
+            views = [winreg.KEY_WOW64_64KEY, winreg.KEY_WOW64_32KEY]
+            for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+                for subkey in subkeys:
+                    for view in views:
+                        try:
+                            with winreg.OpenKey(hive, subkey, 0, winreg.KEY_READ | view) as key:
+                                value, _ = winreg.QueryValueEx(key, "")
+                                add(value)
+                        except OSError:
+                            pass
+        except Exception:
+            pass
+
+    # 2) PATH 中的命令
+    for name in ("chrome.exe", "msedge.exe", "chrome", "msedge", "google-chrome", "chromium", "chromium-browser"):
+        add(shutil.which(name))
+
+    # 3) 标准安装目录（从环境变量推导，兼容不同盘符/用户目录）
+    if os.name == "nt":
+        roots = [
+            os.environ.get("PROGRAMFILES"),
+            os.environ.get("PROGRAMW6432"),
+            os.environ.get("PROGRAMFILES(X86)"),
+            os.environ.get("LOCALAPPDATA"),
+        ]
+        relative_paths = [
+            r"Google\Chrome\Application\chrome.exe",
+            r"Google\Chrome Beta\Application\chrome.exe",
+            r"Chromium\Application\chrome.exe",
+            r"Microsoft\Edge\Application\msedge.exe",
+        ]
+        for root in roots:
+            if not root:
+                continue
+            for rel in relative_paths:
+                add(os.path.join(root, rel))
+    else:
+        for path in (
+            "/usr/bin/google-chrome",
+            "/usr/bin/chromium",
+            "/usr/bin/chromium-browser",
+            "/usr/bin/microsoft-edge",
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+        ):
+            add(path)
+    return candidates
+
+
 def _find_system_browser():
-    if os.name != "nt":
-        return None
-    candidates = [
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-    ]
-    for path in candidates:
-        if os.path.exists(path):
+    for path in _browser_candidates():
+        if os.path.isfile(path):
             return path
     return None
 
@@ -125,7 +184,13 @@ def _start_browser(playwright, proxy, headless):
         except Exception as e:
             log("warn", f"系统浏览器启动失败，尝试 Playwright 自带 Chromium: {e}")
     if browser is None:
-        browser = playwright.chromium.launch(**launch_options)
+        try:
+            browser = playwright.chromium.launch(**launch_options)
+        except Exception as e:
+            raise RuntimeError(
+                "无法启动浏览器：未找到可用的系统 Chrome/Edge，且 Playwright 自带 Chromium 不可用。"
+                "请安装 Google Chrome 或 Microsoft Edge 后重试。"
+            ) from e
 
     context = browser.new_context()
     try:

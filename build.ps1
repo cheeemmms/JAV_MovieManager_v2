@@ -91,27 +91,46 @@ Write-Host "[2/3] Publishing API..." -ForegroundColor Yellow
 $apiDir = Join-Path $root "jav-manager-api"
 Push-Location $apiDir
 try {
+    $scraperSrc = Join-Path $apiDir "Scraper"
+    $scraperDst = Join-Path $apiPublishDir "Scraper"
+    if (-not (Test-Path $scraperSrc)) {
+        throw "Scraper directory not found: $scraperSrc"
+    }
+
+    # 生成便携 Python 运行时（Scraper/Runtime/python），不依赖本机安装的 Python/venv。
+    # 放在停止运行中实例之前，下载或安装失败时不会影响当前正在运行的程序。
+    $prepareRuntimeScript = Join-Path $scraperSrc "prepare-runtime.ps1"
+    if (-not (Test-Path $prepareRuntimeScript)) {
+        throw "Runtime preparation script not found: $prepareRuntimeScript"
+    }
+    Write-Host "  Preparing portable Python runtime..." -ForegroundColor Yellow
+    & $prepareRuntimeScript
+
     Stop-RunningApp
     Restore-Preserve $apiPublishDir
     Clear-Directory $apiPublishDir -Preserve @("Data", "Logs", "Certs")
     dotnet publish -c $Configuration -o $apiPublishDir --self-contained true
     Write-Host "  API published to $apiPublishDir" -ForegroundColor Green
 
-    # 复制 JavSP 刮削器（含 .venv）到发布目录，供运行时子进程调用。
-    # Scraper/ 不属于 .NET 项目输出，dotnet publish 不会包含它；且 .venv 被 gitignore，
-    # 因此须在本地构建时随 publish 一起拷贝（首次构建即包含 venv）。
+    # 复制刮削器源码 + 便携 Python 运行时到发布目录，供运行时子进程调用。
+    # Scraper/ 不属于 .NET 项目输出，dotnet publish 不会包含它，因此须随 publish 拷贝。
     # 注意：Copy-Item 在目标目录已存在时，会把源目录本身再套一层（Scraper/Scraper/...），
-    # 导致运行时 JavScraperService 按 ContentRootPath/Scraper/JavSP/.venv 查找失败。
-    # 先显式删除目标，确保复制后为扁平结构 publish/api/Scraper/JavSP/...。
-    $scraperSrc = Join-Path $apiDir "Scraper"
-    $scraperDst = Join-Path $apiPublishDir "Scraper"
-    if (Test-Path $scraperSrc) {
-        if (Test-Path $scraperDst) {
-            Remove-Item -LiteralPath $scraperDst -Recurse -Force
-        }
-        Copy-Item -Path $scraperSrc -Destination $scraperDst -Recurse -Force
-        Write-Host "  JavSP scraper + venv copied to $scraperDst" -ForegroundColor Green
+    # 导致运行时按 ContentRootPath/Scraper/... 查找失败。
+    # 先显式删除目标，确保复制后为扁平结构 publish/api/Scraper/...。
+    if (Test-Path $scraperDst) {
+        Remove-Item -LiteralPath $scraperDst -Recurse -Force
     }
+    Copy-Item -Path $scraperSrc -Destination $scraperDst -Recurse -Force
+
+    # 旧的开发 venv 不可移植且不再使用；清掉源目录残留的 __pycache__，保持发布包干净。
+    $obsoleteVenv = Join-Path $scraperDst "JavSP\.venv"
+    if (Test-Path $obsoleteVenv) {
+        Remove-Item -LiteralPath $obsoleteVenv -Recurse -Force
+    }
+    Get-ChildItem -LiteralPath $scraperDst -Directory -Recurse -Filter "__pycache__" -ErrorAction SilentlyContinue | ForEach-Object {
+        Remove-Item -LiteralPath $_.FullName -Recurse -Force
+    }
+    Write-Host "  JavSP scraper + portable Python runtime copied to $scraperDst" -ForegroundColor Green
 }
 finally {
     Pop-Location

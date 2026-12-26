@@ -1,4 +1,5 @@
 using jav_manager_api.Data;
+using jav_manager_api.Models;
 using jav_manager_api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,8 +21,16 @@ public class ImageController(
         if (movie == null)
             return NoContent();
 
-        if (!string.IsNullOrEmpty(movie.PosterFileLocation) && System.IO.File.Exists(movie.PosterFileLocation))
-            return ServeImage(movie.PosterFileLocation);
+        var posterPath = ResolveCompanionImage(movie, movie.PosterFileLocation, "poster");
+        if (!string.IsNullOrEmpty(posterPath))
+        {
+            if (!string.Equals(movie.PosterFileLocation, posterPath, StringComparison.OrdinalIgnoreCase))
+            {
+                movie.PosterFileLocation = posterPath;
+                await _context.SaveChangesAsync();
+            }
+            return ServeImage(posterPath);
+        }
 
         // 无封面的无 NFO 影片（如 FC2）：懒加载首帧作为封面
         if (!movie.HasNfo && !string.IsNullOrEmpty(movie.MovieLocation))
@@ -44,11 +53,73 @@ public class ImageController(
     public async Task<IActionResult> GetFanArt(string imdbId)
     {
         var movie = await _context.Movies.FirstOrDefaultAsync(m => m.ImdbId == imdbId);
-        if (movie == null || string.IsNullOrEmpty(movie.FanArtLocation))
+        if (movie == null)
             return NoContent();
 
-        return ServeImage(movie.FanArtLocation);
+        var fanartPath = ResolveCompanionImage(movie, movie.FanArtLocation, "fanart");
+        if (string.IsNullOrEmpty(fanartPath))
+            return NoContent();
+
+        if (!string.Equals(movie.FanArtLocation, fanartPath, StringComparison.OrdinalIgnoreCase))
+        {
+            movie.FanArtLocation = fanartPath;
+            await _context.SaveChangesAsync();
+        }
+        return ServeImage(fanartPath);
     }
+
+    private static string? ResolveCompanionImage(Movie movie, string? storedPath, string kind)
+    {
+        if (!string.IsNullOrEmpty(storedPath) && System.IO.File.Exists(storedPath))
+            return storedPath;
+
+        var dir = ResolveMovieDirectory(movie, storedPath);
+        if (string.IsNullOrEmpty(dir))
+            return null;
+
+        var exactNames = new[]
+        {
+            $"{kind}.jpg",
+            $"{kind}.jpeg",
+            $"{kind}.png",
+            $"{kind}.webp",
+            $"{movie.ImdbId}-{kind}.jpg",
+            $"movie-{kind}.jpg",
+        };
+        foreach (var name in exactNames)
+        {
+            var candidate = Path.Combine(dir, name);
+            if (System.IO.File.Exists(candidate))
+                return candidate;
+        }
+
+        return Directory.EnumerateFiles(dir)
+            .Where(f => ImageExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
+            .FirstOrDefault(f => Path.GetFileName(f).Contains(kind, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string? ResolveMovieDirectory(Movie movie, string? storedPath)
+    {
+        var firstVideo = movie.MovieLocation
+            .Split('|', StringSplitOptions.RemoveEmptyEntries)
+            .FirstOrDefault();
+        if (!string.IsNullOrEmpty(firstVideo))
+        {
+            var videoDir = Path.GetDirectoryName(firstVideo);
+            if (!string.IsNullOrEmpty(videoDir) && Directory.Exists(videoDir))
+                return videoDir;
+        }
+
+        if (!string.IsNullOrEmpty(storedPath))
+        {
+            var imageDir = Path.GetDirectoryName(storedPath);
+            if (!string.IsNullOrEmpty(imageDir) && Directory.Exists(imageDir))
+                return imageDir;
+        }
+        return null;
+    }
+
+    private static readonly string[] ImageExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
 
     [HttpGet("actor/{name}")]
     public async Task<IActionResult> GetActorPhoto(string name)
