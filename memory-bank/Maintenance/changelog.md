@@ -125,14 +125,13 @@
 
 ---
 
-## 四、当前工作区状态（2026-12-19 结束 session）
+## 四、当前工作区状态（2026-12-26 结束 session）
 
-- 当前分支：`refactor/grand-rewrite` 已合并到主线 `main` 并推送至 `origin/master`；`origin/refactor/grand-rewrite` 也同步到合并前最新提交
-- 已推送的最新代码提交：`934ce1a`（校正中英文 README）；此前：`d8c039b`（搜索修复 + 数据备份导出/导入）
-- 已发布 GitHub Release `v3.0.0`（tag 指向 `934ce1a`；资源 `JAV_MovieManager_v2_v3.0.0.zip` 在独立临时目录全新编译，已校验不含 `Data/Logs/Certs`、`.db/.log/.pfx` 个人数据；SHA256 `f73df158857005627218f0cd5d40d8d26da20f054a1a77cb5efbe97ceb8f80c5`）
+- 当前分支：`main` 已推送至 `origin/master`；最新代码提交 `b82b7ea`（图片路径兜底自愈 + 便携 Python 运行时 + 浏览器动态探测）
+- 已发布 GitHub Release `v3.1.0`（tag 指向 `b82b7ea`；资源 `JAV_MovieManager_v2_v3.1.0.zip` 在独立临时目录全新编译，已校验不含 `Data/Logs/Certs`、`.db/.log/.pfx` 个人数据；SHA256 `0280d78be40059245b42d2201d3be4bbf81daddfca41b3938a545e5659fd68fe`）
 - 工作区代码干净；未跟踪本地文件：`.trae/`、`.workbuddy/`、`_temp_orphan/`、`feasibility-report-javsp-integration.md`、`recon-report-filter-and-search.md`、`recon-report-infantry-domestic-movies.md`（不提交）
-- 已安装到本地 `Scraper/JavSP/.venv` 但未入库的 Python 包：`playwright`、`beautifulsoup4`、`arrow`（新环境需重装）
-- 改动验证：`npm run build` / `npm run lint` / `dotnet build` / `build.ps1` 均通过；实测了搜索、数据备份导出/导入、名单导入、库内联动、NewMovie 扫描（vjs 7 条新作）、JavSP 刮削（MIMK-149 / MIZD-572）、移动落盘、自动入库、poster 裁剪
+- 刮削器已改用 `Scraper/Runtime` 便携 Python 运行时（构建生成，不入库）；旧 `Scraper/JavSP/.venv` 已废弃删除，不再依赖本机 Python 路径
+- 改动验证：`npm run build` / `dotnet build` / `build.ps1` 均通过；便携运行时迁移测试、系统 Edge 探测启动、实际 `ToolboxEngine.Start()` 端到端测试、发布包独立临时目录构建均通过
 - 注意：重启托盘程序前需执行 `build.ps1` 更新 `publish/`；`dotnet build` / `npm run build` 只更新开发产物
 
 ---
@@ -152,3 +151,4 @@
 | 2026-12-19 | 阶段 U：全新编译发布 v3.0.0（GitHub Release，排除个人数据）；`refactor/grand-rewrite` 合并至主线 `main`/`origin/master` |
 | 2026-12-26 | 修复部分影片图片路径失配导致双海报不显示；JavSP 落盘图片统一命名 `poster.jpg`/`fanart.jpg` |
 | 2026-12-26 | 刮削器改为便携 Python 运行时（`Scraper/Runtime` + `prepare-runtime.ps1` + `requirements-runtime.txt`）；NewMovie 浏览器动态探测系统 Chrome/Edge；build.ps1 集成运行时生成 |
+| 2026-12-26 | 发布 v3.1.0（GitHub Release，全新编译发布包，排除个人数据） |
