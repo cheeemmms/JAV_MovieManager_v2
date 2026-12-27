@@ -1,5 +1,5 @@
 import { motion } from "framer-motion"
-import { ArrowLeft, Play, Heart, Star, Clock, Calendar, Film, User, Building2, Tag, Hash, FolderOpen, type LucideIcon } from "lucide-react"
+import { ArrowLeft, Play, Heart, Star, Clock, Calendar, Film, User, Building2, Tag, Hash, FolderOpen, Trash2, type LucideIcon } from "lucide-react"
 import { BlurhashImage } from "./BlurhashImage"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -11,10 +11,12 @@ interface MovieHeroSectionProps {
   fanartUrl: string
   favoritePending: boolean
   openFolderPending: boolean
+  deletePending: boolean
   onBack: () => void
   onPlay: () => void
   onToggleFavorite: () => void
   onOpenFolder: () => void
+  onDelete: () => void
   onFilterClick: (key: string, value: string) => void
   onActorClick: (actor: string) => void
 }
@@ -25,10 +27,12 @@ export function MovieHeroSection({
   fanartUrl,
   favoritePending,
   openFolderPending,
+  deletePending,
   onBack,
   onPlay,
   onToggleFavorite,
   onOpenFolder,
+  onDelete,
   onFilterClick,
   onActorClick,
 }: MovieHeroSectionProps) {
@@ -125,6 +129,16 @@ export function MovieHeroSection({
                   title="在文件管理器中打开"
                 >
                   <FolderOpen className="h-5 w-5" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="rounded-full text-destructive hover:text-destructive"
+                  onClick={onDelete}
+                  disabled={deletePending}
+                  title="删除影片"
+                >
+                  <Trash2 className="h-5 w-5" />
                 </Button>
               </div>
 

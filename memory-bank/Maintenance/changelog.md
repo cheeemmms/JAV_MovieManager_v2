@@ -30,6 +30,7 @@
 | 2026-12-19 | R | 顶栏新增“工具箱”：关注与更新（NewMovie 网页管理+检查更新）+ JavSP 刮削（运行页/日志窗口/设置页）；内部 Python 引擎 `Scraper/Engine/engine.py`；移除旧 JavScraperService/ScraperController/设置页卡片 |
 | 2026-12-19 | S | 完善工具箱：扫描目录/落盘目录分离与持久化；刮削后自动移动到落盘目录并直接入库；修复 poster 直接从 fanart 复制的问题（改为 JavSP 1.42 比例裁剪） |
 | 2026-12-19 | T | 修复顶栏搜索（cmdk 显式 `value` + `shouldFilter=false`）；新增设置页数据备份（`/api/data/export|import`：观看明细/片单快照/工具箱配置/整体设置 JSON 导出导入） |
+| 2026-12-27 | V | 收藏筛选一键开关（筛选面板/激活筛选条/已保存筛选）与详情页影片删除（确认弹窗、回收站、关联文件清理、共享目录安全） |
 
 ---
 
@@ -56,6 +57,7 @@
 | 扫描目录与落盘目录分离 | 扫描目录=待整理文件来源（默认空、填写持久化）；落盘目录=最终影片目录（默认设置页 `MovieDirectory`） |
 | 刮削后自动移动并直接入库 | 免去设置页全库扫描耗时与破坏性 rescan；移动到 `落盘目录/<女优|#未知女优>/[番号] 标题/` 并更新/插入 DB |
 | poster 由 fanart 裁剪生成（默认 1.42） | 与旧 JavSP/现有片库海报规格一致；此前误用直接复制 fanart |
+| 单影片删除使用 Windows 回收站（内置 Microsoft.VisualBasic，不新增依赖），仅固定磁盘允许 | 防止误删可恢复；网络共享/不支持回收站的磁盘拒绝并保留 DB 记录 |
 
 ---
 
@@ -125,13 +127,14 @@
 
 ---
 
-## 四、当前工作区状态（2026-12-26 结束 session）
+## 四、当前工作区状态（2026-12-27）
 
-- 当前分支：`main` 已推送至 `origin/master`；最新代码提交 `b82b7ea`（图片路径兜底自愈 + 便携 Python 运行时 + 浏览器动态探测）
+- 当前分支：`feat/favorite-filter-and-delete`（基于 `main`，对应任务契约 Issue #6：收藏筛选一键开关与详情页回收站删除）；`main` 最新已发布代码提交为 `b82b7ea`
+- 远程分支：`origin/main`（历史文档中 `origin/master` 为误写）
 - 已发布 GitHub Release `v3.1.0`（tag 指向 `b82b7ea`；资源 `JAV_MovieManager_v2_v3.1.0.zip` 在独立临时目录全新编译，已校验不含 `Data/Logs/Certs`、`.db/.log/.pfx` 个人数据；SHA256 `0280d78be40059245b42d2201d3be4bbf81daddfca41b3938a545e5659fd68fe`）
 - 工作区代码干净；根目录历史 Agent 报告/执行计划与本地临时目录（`.trae/`、`.workbuddy/`、`_temp_orphan/` 等）已于 2026-12-27 清理，过程产物不留在根目录、不提交
 - 刮削器已改用 `Scraper/Runtime` 便携 Python 运行时（构建生成，不入库）；旧 `Scraper/JavSP/.venv` 已废弃删除，不再依赖本机 Python 路径
-- 改动验证：`npm run build` / `dotnet build` / `build.ps1` 均通过；便携运行时迁移测试、系统 Edge 探测启动、实际 `ToolboxEngine.Start()` 端到端测试、发布包独立临时目录构建均通过
+- 改动验证：`npm run lint` / `npm run build` / `dotnet build` 均通过；另用临时数据库与临时影片目录完成删除接口集成测试（独立目录全部关联文件移入回收站并清理目录；共享目录仅删除目标影片文件）
 - 注意：重启托盘程序前需执行 `build.ps1` 更新 `publish/`；`dotnet build` / `npm run build` 只更新开发产物
 
 ---
@@ -152,3 +155,4 @@
 | 2026-12-26 | 修复部分影片图片路径失配导致双海报不显示；JavSP 落盘图片统一命名 `poster.jpg`/`fanart.jpg` |
 | 2026-12-26 | 刮削器改为便携 Python 运行时（`Scraper/Runtime` + `prepare-runtime.ps1` + `requirements-runtime.txt`）；NewMovie 浏览器动态探测系统 Chrome/Edge；build.ps1 集成运行时生成 |
 | 2026-12-26 | 发布 v3.1.0（GitHub Release，全新编译发布包，排除个人数据） |
+| 2026-12-27 | 阶段 V：Issue #6 收藏筛选一键开关 + 详情页回收站删除（关联文件/共享目录安全）；验证 lint/build/dotnet build 与临时片库集成测试 |

@@ -1,6 +1,7 @@
-import { RotateCcw, X } from "lucide-react"
+import { Heart, RotateCcw, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
+import { cn } from "@/lib/utils"
 import { SavedFilters } from "./SavedFilters"
 import { SortSection } from "./SortSection"
 import { DimensionSection } from "./DimensionSection"
@@ -12,14 +13,14 @@ interface FilterPanelProps {
 }
 
 export function FilterPanel({ onClose }: FilterPanelProps) {
-  const { actors, genres, tags, directors, studios, resetFilters } = useFilterStore()
+  const { actors, genres, tags, directors, studios, favoriteOnly, setFilter, resetFilters } = useFilterStore()
 
   const handleReset = () => {
     resetFilters()
     onClose()
   }
 
-  const totalSelected = actors.length + genres.length + tags.length + directors.length + studios.length
+  const totalSelected = actors.length + genres.length + tags.length + directors.length + studios.length + (favoriteOnly ? 1 : 0)
 
   return (
     <div className="flex flex-col min-h-0">
@@ -31,6 +32,23 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 py-3 space-y-1">
+        <div className="pb-3">
+          <button
+            type="button"
+            aria-pressed={favoriteOnly}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition-colors",
+              favoriteOnly
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-input hover:bg-accent hover:text-accent-foreground"
+            )}
+            onClick={() => setFilter("favoriteOnly", !favoriteOnly)}
+          >
+            <Heart className={cn("h-3.5 w-3.5", favoriteOnly && "fill-current")} />
+            仅看收藏
+          </button>
+        </div>
+        <Separator />
         <SortSection />
         <Separator />
         <DimensionSection />

@@ -1,9 +1,17 @@
+import { useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { useMovie, useToggleFavorite, useOpenFolder } from "@/services/movieService"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { useMovie, useToggleFavorite, useOpenFolder, useDeleteMovie } from "@/services/movieService"
 import { useFilterStore } from "@/stores/filterStore"
 import { getMediaUrl } from "@/services/api"
 import { MovieHeroSection } from "./MovieHeroSection"
@@ -15,6 +23,8 @@ export function MovieDetail() {
   const { data: movie, isLoading, isError } = useMovie(imdbId || "")
   const toggleFavorite = useToggleFavorite()
   const openFolder = useOpenFolder()
+  const deleteMovie = useDeleteMovie()
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
   // 无 NFO 影片虽无 posterFileLocation，但后端会懒加载视频首帧作为封面，故仍需请求
   const posterUrl = movie && (movie.posterFileLocation || !movie.hasNfo)
@@ -55,6 +65,21 @@ export function MovieDetail() {
     if (imdbId) openFolder.mutate(imdbId)
   }
 
+  const handleDeleteMovie = () => {
+    if (!imdbId) return
+    deleteMovie.mutate(imdbId, {
+      onSuccess: () => {
+        setDeleteDialogOpen(false)
+        toast.success("影片已移入回收站并从片库移除")
+        if (window.history.length > 1) navigate(-1)
+        else navigate("/")
+      },
+      onError: (error) => {
+        toast.error(error instanceof Error ? error.message : "删除影片失败")
+      },
+    })
+  }
+
   if (isLoading) {
     return (
       <div className="fixed inset-0 bg-background flex items-center justify-center">
@@ -76,28 +101,65 @@ export function MovieDetail() {
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-40 bg-background overflow-y-scroll snap-y snap-mandatory"
-    >
-      <MovieHeroSection
-        movie={movie}
-        posterUrl={posterUrl}
-        fanartUrl={fanartUrl}
-        favoritePending={toggleFavorite.isPending}
-        openFolderPending={openFolder.isPending}
-        onBack={handleBack}
-        onPlay={handlePlay}
-        onToggleFavorite={handleToggleFavorite}
-        onOpenFolder={handleOpenFolder}
-        onFilterClick={handleFilterClick}
-        onActorClick={(actor) => navigate(`/actor/${encodeURIComponent(actor)}`)}
-      />
-      {(fanartUrl || movie.plot) && (
-        <MoviePlotSection fanartUrl={fanartUrl} plot={movie.plot} />
-      )}
-    </motion.div>
+    <>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-40 bg-background overflow-y-scroll snap-y snap-mandatory"
+      >
+        <MovieHeroSection
+          movie={movie}
+          posterUrl={posterUrl}
+          fanartUrl={fanartUrl}
+          favoritePending={toggleFavorite.isPending}
+          openFolderPending={openFolder.isPending}
+          deletePending={deleteMovie.isPending}
+          onBack={handleBack}
+          onPlay={handlePlay}
+          onToggleFavorite={handleToggleFavorite}
+          onOpenFolder={handleOpenFolder}
+          onDelete={() => setDeleteDialogOpen(true)}
+          onFilterClick={handleFilterClick}
+          onActorClick={(actor) => navigate(`/actor/${encodeURIComponent(actor)}`)}
+        />
+        {(fanartUrl || movie.plot) && (
+          <MoviePlotSection fanartUrl={fanartUrl} plot={movie.plot} />
+        )}
+      </motion.div>
+
+      <Dialog
+        open={deleteDialogOpen}
+        onOpenChange={(open) => {
+          if (!deleteMovie.isPending) setDeleteDialogOpen(open)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>删除影片</DialogTitle>
+            <DialogDescription>
+              确定要删除《{movie.title}》（{movie.imdbId}）吗？影片视频、NFO、封面、字幕和预览缓存等关联文件将移入 Windows 回收站并从片库中移除。文件可在回收站中恢复，但片库记录需要重新扫描后才能恢复。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+              disabled={deleteMovie.isPending}
+            >
+              取消
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteMovie}
+              disabled={deleteMovie.isPending}
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              {deleteMovie.isPending ? "删除中..." : "确认删除"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

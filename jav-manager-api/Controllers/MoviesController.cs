@@ -86,6 +86,15 @@ public class MoviesController(
 
         return Ok(new { scanned = scanResult.Movies.Count, total = await _query.GetCountAsync() });
     }
+    [HttpDelete("{imdbId}")]
+    public async Task<ActionResult> Delete(string imdbId)
+    {
+        var result = await _movieService.DeleteMovieAsync(imdbId);
+        if (!result.Found) return NotFound();
+        if (!result.Success) return Conflict(new { error = result.Error });
+        return Ok(new { deleted = imdbId, recycled = result.RecycledFiles });
+    }
+
     [HttpPost("{imdbId}/open-folder")]
     public async Task<ActionResult> OpenFolder(string imdbId)
     {

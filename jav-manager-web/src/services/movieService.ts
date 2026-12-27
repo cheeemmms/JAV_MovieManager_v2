@@ -22,6 +22,17 @@ export function useToggleFavorite() {
   })
 }
 
+export function useDeleteMovie() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (imdbId: string) =>
+      fetchJson<{ deleted: string; recycled: string[] }>(`/movies/${imdbId}`, { method: "DELETE" }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["movies"] })
+    },
+  })
+}
+
 export function useOpenFolder() {
   return useMutation({
     mutationFn: (imdbId: string) =>

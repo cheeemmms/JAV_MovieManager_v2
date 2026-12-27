@@ -1,7 +1,7 @@
 # 项目架构
 
 > 项目路径：`D:\Personal_file\VibeCoding\Program\JAV_MovieManager_v2`
-> 最后同步：2026-12-26
+> 最后同步：2026-12-27
 
 ---
 
@@ -62,7 +62,7 @@
 JAV_MovieManager_v2/
 ├── jav-manager-api/                    # .NET 9 后端
 │   ├── Controllers/
-│   │   ├── MoviesController.cs         # 影片查询/筛选/搜索/扫描/收藏/打开文件夹
+│   │   ├── MoviesController.cs         # 影片查询/筛选/搜索/扫描/收藏/打开文件夹/删除
 │   │   ├── StreamController.cs         # 视频流（Range）+ 字幕 + 预览
 │   │   ├── ActorsController.cs         # 演员 + 头像同步
 │   │   ├── GenresController.cs
@@ -77,7 +77,7 @@ JAV_MovieManager_v2/
 │   │   ├── ToolboxRecruitController.cs # 工具箱：关注名单/新作检查
 │   │   └── ToolboxJavspController.cs   # 工具箱：JavSP 设置/验证/运行/日志
 │   ├── Services/
-│   │   ├── MovieService.cs             # 影片导入/upsert/删除/清理孤儿
+│   │   ├── MovieService.cs             # 影片导入/upsert/删除（回收站+关联文件）/清理孤儿
 │   │   ├── MovieQueryService.cs        # 查询/筛选/搜索/排序/映射
 │   │   ├── FileScannerService.cs       # NFO 扫描 + 无 NFO 孤儿视频兜底
 │   │   ├── WatchedMovieService.cs      # 观影片单快照
@@ -236,8 +236,9 @@ Base URL: `http://localhost:5000/api`（Remote Access 开启为 `https://0.0.0.0
 | POST | `/api/movies/scan` | 触发 NFO 扫描入库（Settings 页仍保留手动扫描） |
 | POST | `/api/movies/favorite/{imdbId}` | 切换收藏 |
 | POST | `/api/movies/{imdbId}/open-folder` | 资源管理器定位文件 |
+| DELETE | `/api/movies/{imdbId}` | 删除影片：视频及可确认归属的 NFO/海报/fanart/字幕/`.preview/<id>-*` 移入 Windows 回收站，成功后再删 DB 记录并清理孤儿；非固定磁盘或文件失败返回 409 且保留 DB 记录（共享目录只删除明确归属文件，空影片目录/空 `.preview` 移除） |
 
-统一筛选 `FilterRequest` 关键字段：`searchTerm, actors, genres, tags, directors, studios, yearFrom/To, heightFrom/To, cups, ageFrom/To, ratingFrom, playedMin/Max, favoriteOnly, nfoMode(all|withNfo|noNfo), isAndOperator, sortBy(dateAdded|title|year|rating|playcount), sortOrder, page, pageSize`。
+统一筛选 `FilterRequest` 关键字段：`searchTerm, actors, genres, tags, directors, studios, yearFrom/To, heightFrom/To, cups, ageFrom/To, ratingFrom, playedMin/Max, favoriteOnly, nfoMode(all|withNfo|noNfo), isAndOperator, sortBy(dateAdded|title|year|rating|playcount), sortOrder, page, pageSize`。筛选面板提供“仅看收藏”一键开关，已激活筛选条可移除该条件，已保存筛选会自动保存/恢复 `favoriteOnly`。
 
 ### 4.2 视频流 `/api/stream`
 

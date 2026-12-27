@@ -9,10 +9,12 @@ export function ActiveFiltersBar() {
     directors,
     studios,
     cups,
+    favoriteOnly,
     setFilter,
   } = useFilterStore()
 
   const items: { key: string; label: string; value: string }[] = [
+    ...(favoriteOnly ? [{ key: "favoriteOnly", label: "已收藏", value: "" }] : []),
     ...actors.map((a) => ({ key: "actors", label: a, value: a })),
     ...genres.map((g) => ({ key: "genres", label: g, value: g })),
     ...tags.map((t) => ({ key: "tags", label: t, value: t })),
