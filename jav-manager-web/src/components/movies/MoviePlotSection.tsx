@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { motion } from "framer-motion"
 
 interface MoviePlotSectionProps {
@@ -6,9 +7,14 @@ interface MoviePlotSectionProps {
 }
 
 export function MoviePlotSection({ fanartUrl, plot }: MoviePlotSectionProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const showFanart = Boolean(fanartUrl) && failedUrl !== fanartUrl
+
+  if (!showFanart && !plot) return null
+
   return (
     <section className="snap-start min-h-screen flex flex-col items-center justify-center bg-background px-4 md:px-6">
-      {fanartUrl && (
+      {showFanart && (
         <motion.img
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -16,6 +22,7 @@ export function MoviePlotSection({ fanartUrl, plot }: MoviePlotSectionProps) {
           transition={{ duration: 0.5 }}
           src={fanartUrl}
           alt=""
+          onError={() => setFailedUrl(fanartUrl)}
           className="max-w-4xl w-full rounded-[var(--radius)] shadow-2xl"
         />
       )}

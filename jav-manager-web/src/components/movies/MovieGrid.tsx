@@ -21,10 +21,13 @@ function getTopBarHeight(): number {
 
 export function MovieGrid() {
   const gridRef = useRef<VirtuosoGridHandle>(null)
+  const observerRef = useRef<ResizeObserver | null>(null)
   const [containerWidth, setContainerWidth] = useState(0)
   const navigationType = useNavigationType()
 
   const containerRef = useCallback((node: HTMLDivElement | null) => {
+    observerRef.current?.disconnect()
+    observerRef.current = null
     if (node) {
       setContainerWidth(node.clientWidth)
       const observer = new ResizeObserver((entries) => {
@@ -33,6 +36,14 @@ export function MovieGrid() {
         }
       })
       observer.observe(node)
+      observerRef.current = observer
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      observerRef.current?.disconnect()
+      observerRef.current = null
     }
   }, [])
 

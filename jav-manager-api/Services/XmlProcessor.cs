@@ -1,85 +1,123 @@
 using jav_manager_api.Models;
 using Serilog;
+using System.Text.RegularExpressions;
 using System.Xml;
 
 namespace jav_manager_api.Services;
 
 public class XmlProcessor
 {
+    private static readonly Regex FirstDigitsRegex = new(@"\d+", RegexOptions.Compiled);
+    private static readonly Regex FourDigitYearRegex = new(@"(19|20)\d{2}", RegexOptions.Compiled);
+
     public Movie? ParseXmlFile(string xmlFileLocation)
     {
-        Movie? movie = null;
         try
         {
             var xmlDoc = new XmlDocument();
             xmlDoc.Load(xmlFileLocation);
-            var title = xmlDoc.GetElementsByTagName("title")[0]?.InnerText;
-            var plot = xmlDoc.GetElementsByTagName("plot")[0]?.InnerText;
-            var year = int.Parse(!string.IsNullOrEmpty(xmlDoc.GetElementsByTagName("year")[0]?.InnerText)
-                ? xmlDoc.GetElementsByTagName("year")[0]!.InnerText
-                : DateTime.Now.Year.ToString());
-            var runtime = int.Parse(!string.IsNullOrEmpty(xmlDoc.GetElementsByTagName("runtime")[0]?.InnerText)
-                ? xmlDoc.GetElementsByTagName("runtime")[0]!.InnerText
-                : "0");
-            var studio = xmlDoc.GetElementsByTagName("studio")[0]?.InnerText;
-            var releaseDate = xmlDoc.GetElementsByTagName("release")[0]?.InnerText
-                ?? xmlDoc.GetElementsByTagName("releasedate")[0]?.InnerText;
-            var director = xmlDoc.GetElementsByTagName("director")[0]?.InnerText;
-            var genres = GetGenres(title!, xmlDoc.GetElementsByTagName("genre"));
-            var tags = GetTags(title!, xmlDoc.GetElementsByTagName("tag"));
+
+            var title = (xmlDoc.GetElementsByTagName("title")[0]?.InnerText ?? string.Empty).Trim();
+            var plot = (xmlDoc.GetElementsByTagName("plot")[0]?.InnerText ?? string.Empty).Trim();
+            var releaseDate = (
+                FirstNonEmpty(
+                    xmlDoc.GetElementsByTagName("release")[0]?.InnerText,
+                    xmlDoc.GetElementsByTagName("releasedate")[0]?.InnerText
+                ) ?? string.Empty).Trim();
+
+            var year = ParseYear(xmlDoc.GetElementsByTagName("year")[0]?.InnerText, releaseDate);
+            var runtime = ParseRuntime(xmlDoc.GetElementsByTagName("runtime")[0]?.InnerText);
+            var studio = (xmlDoc.GetElementsByTagName("studio")[0]?.InnerText ?? string.Empty).Trim();
+            var director = (xmlDoc.GetElementsByTagName("director")[0]?.InnerText ?? string.Empty).Trim();
+            var label = (xmlDoc.GetElementsByTagName("label")[0]?.InnerText ?? string.Empty).Trim();
+
+            var genres = GetGenres(title, xmlDoc.GetElementsByTagName("genre"));
+            var tags = GetTags(title, xmlDoc.GetElementsByTagName("tag"));
             var actors = GetActors(xmlDoc.GetElementsByTagName("actor"));
-            var label = xmlDoc.GetElementsByTagName("label")[0]?.InnerText;
 
             if (!string.IsNullOrEmpty(label))
             {
-                genres.Add(label);
-                tags.Add(label);
+                if (!genres.Contains(label, StringComparer.OrdinalIgnoreCase)) genres.Add(label);
+                if (!tags.Contains(label, StringComparer.OrdinalIgnoreCase)) tags.Add(label);
             }
 
-            movie = new Movie
+            var movie = new Movie
             {
-                Title = title ?? string.Empty,
-                Plot = plot ?? string.Empty,
+                Title = title,
+                Plot = plot,
                 Year = year,
                 Runtime = runtime,
-                Director = director ?? string.Empty,
-                Studio = studio ?? string.Empty,
-                ReleaseDate = releaseDate ?? string.Empty,
+                Director = director,
+                Studio = studio,
+                ReleaseDate = releaseDate,
             };
 
-            movie.MovieActors = actors.Select(a => new MovieActor
-            {
-                ImdbId = movie.ImdbId,
-                Actor = new Actor { Name = a }
-            }).ToList();
+            movie.MovieActors = actors
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(a => new MovieActor
+                {
+                    ImdbId = movie.ImdbId,
+                    Actor = new Actor { Name = a }
+                }).ToList();
 
-            movie.MovieGenres = genres.Select(g => new MovieGenre
-            {
-                ImdbId = movie.ImdbId,
-                Genre = new Genre { Name = g }
-            }).ToList();
+            movie.MovieGenres = genres
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(g => new MovieGenre
+                {
+                    ImdbId = movie.ImdbId,
+                    Genre = new Genre { Name = g }
+                }).ToList();
 
-            movie.MovieTags = tags.Select(t => new MovieTag
-            {
-                ImdbId = movie.ImdbId,
-                Tag = new Tag { Name = t }
-            }).ToList();
+            movie.MovieTags = tags
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(t => new MovieTag
+                {
+                    ImdbId = movie.ImdbId,
+                    Tag = new Tag { Name = t }
+                }).ToList();
+
+            return movie;
         }
         catch (Exception ex)
         {
-            Log.Error($"An error occurs when processing xml: {xmlFileLocation}. \n\r");
-            Log.Error(ex.ToString());
+            Log.Error(ex, "An error occurs when processing xml: {Path}", xmlFileLocation);
+            return null;
         }
-        return movie;
     }
 
-    private List<string> GetGenres(string title, XmlNodeList rawGenres)
+    private static string? FirstNonEmpty(params string?[] values) =>
+        values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+
+    private static int ParseYear(string? rawYear, string releaseDate)
+    {
+        if (!string.IsNullOrWhiteSpace(rawYear))
+        {
+            var m = FourDigitYearRegex.Match(rawYear);
+            if (m.Success && int.TryParse(m.Value, out var y)) return y;
+        }
+        if (!string.IsNullOrWhiteSpace(releaseDate))
+        {
+            var m = FourDigitYearRegex.Match(releaseDate);
+            if (m.Success && int.TryParse(m.Value, out var y)) return y;
+        }
+        return DateTime.Now.Year;
+    }
+
+    private static int ParseRuntime(string? rawRuntime)
+    {
+        if (string.IsNullOrWhiteSpace(rawRuntime)) return 0;
+        if (int.TryParse(rawRuntime.Trim(), out var exact)) return Math.Max(0, exact);
+        var m = FirstDigitsRegex.Match(rawRuntime);
+        return m.Success && int.TryParse(m.Value, out var parsed) ? Math.Max(0, parsed) : 0;
+    }
+
+    private static List<string> GetGenres(string title, XmlNodeList rawGenres)
     {
         var genres = new List<string>();
         foreach (XmlNode rawGenre in rawGenres)
         {
             var genre = rawGenre.InnerText.Trim();
-            if (!string.IsNullOrEmpty(genre) && !title.Contains(genre))
+            if (!string.IsNullOrEmpty(genre) && (string.IsNullOrEmpty(title) || !title.Contains(genre, StringComparison.Ordinal)))
             {
                 genres.Add(genre);
             }
@@ -87,13 +125,13 @@ public class XmlProcessor
         return genres;
     }
 
-    private List<string> GetTags(string title, XmlNodeList rawTags)
+    private static List<string> GetTags(string title, XmlNodeList rawTags)
     {
         var tags = new List<string>();
         foreach (XmlNode rawTag in rawTags)
         {
             var tag = rawTag.InnerText.Trim();
-            if (!string.IsNullOrEmpty(tag) && !title.Contains(tag))
+            if (!string.IsNullOrEmpty(tag) && (string.IsNullOrEmpty(title) || !title.Contains(tag, StringComparison.Ordinal)))
             {
                 tags.Add(tag);
             }
@@ -101,12 +139,14 @@ public class XmlProcessor
         return tags;
     }
 
-    private List<string> GetActors(XmlNodeList rawActors)
+    private static List<string> GetActors(XmlNodeList rawActors)
     {
         var actors = new List<string>();
         foreach (XmlNode rawActor in rawActors)
         {
-            foreach (XmlNode n in rawActor.SelectNodes("name")!)
+            var nameNodes = rawActor.SelectNodes("name");
+            if (nameNodes == null) continue;
+            foreach (XmlNode n in nameNodes)
             {
                 var actor = n.InnerText.Trim();
                 if (!string.IsNullOrEmpty(actor))

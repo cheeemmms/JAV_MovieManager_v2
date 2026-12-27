@@ -5,7 +5,9 @@ namespace jav_manager_api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class StreamController(StreamService _streamService) : ControllerBase
+public class StreamController(
+    StreamService _streamService,
+    PreviewThumbnailService _previewService) : ControllerBase
 {
 
     [HttpGet("{imdbId}")]
@@ -54,11 +56,18 @@ public class StreamController(StreamService _streamService) : ControllerBase
     [HttpGet("{imdbId}/preview.vtt")]
     public async Task<IActionResult> GetPreviewVtt(string imdbId)
     {
-        var vttPath = _streamService.GetPreviewVttPath(imdbId);
+        var filePath = _streamService.GetMovieFilePath(imdbId);
+        if (filePath == null) return NoContent();
+
+        var vttPath = _previewService.GetPreviewVttPath(filePath, imdbId);
         if (vttPath == null)
         {
             if (await _streamService.IsPreviewGenerationEnabledAsync())
-                _ = _streamService.GeneratePreviewAsync(imdbId);
+            {
+                // 后台生成交给单例 PreviewThumbnailService，避免访问已释放的 Scoped DbContext
+                var capturedPath = filePath;
+                _ = Task.Run(() => _previewService.GeneratePreviewAsync(capturedPath, imdbId));
+            }
             return NoContent();
         }
         var content = await System.IO.File.ReadAllTextAsync(vttPath);

@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$RuntimeDir = (Join-Path $PSScriptRoot "Runtime"),
     [string]$PythonVersion = "3.11.9",
     [string]$IndexUrl = "",
@@ -132,10 +132,10 @@ import pendulum
 import pydantic
 import tqdm
 from playwright.sync_api import sync_playwright
-assert getattr(sys, "base_prefix", "") == sys.prefix, f"not a portable runtime: base_prefix={sys.base_prefix}, prefix={sys.prefix}"
+assert getattr(sys, 'base_prefix', '') == sys.prefix, f'not a portable runtime: base_prefix={sys.base_prefix}, prefix={sys.prefix}'
 print(sys.prefix)
 '@
-$smokeOutput = & $pythonExe -c $smokeCode 2>&1
+$smokeOutput = $smokeCode | & $pythonExe - 2>&1
 if ($LASTEXITCODE -ne 0) {
     throw "便携 Python 运行时自检失败: $($smokeOutput -join [Environment]::NewLine)"
 }

@@ -5,7 +5,7 @@ import { useSettings } from "@/services/settingsService"
 
 export function usePreviewGeneration(imdbId: string | undefined) {
   const { data: settings } = useSettings()
-  const previewUrl = getMediaUrl(`/stream/${imdbId}/preview.vtt`)
+  const previewUrl = getMediaUrl(`/stream/${encodeURIComponent(imdbId ?? "")}/preview.vtt`)
   const isTouchDevice = !window.matchMedia("(hover: hover)").matches
 
   useEffect(() => {
@@ -16,13 +16,23 @@ export function usePreviewGeneration(imdbId: string | undefined) {
     let toastId: string | number | undefined
     let pollTimer: ReturnType<typeof setInterval> | undefined
     let aborted = false
+    let emptyResponses = 0
 
     const pollProgress = async () => {
       if (aborted) return
       try {
-        const statusUrl = getMediaUrl(`/stream/${currentImdbId}/preview-status`)
+        const statusUrl = getMediaUrl(`/stream/${encodeURIComponent(currentImdbId)}/preview-status`)
         const res = await fetch(statusUrl)
-        if (!res.ok) return
+        if (!res.ok || res.status === 204) {
+          emptyResponses++
+          // 若连续多次无进度（例如未安装 FFmpeg 或视频不存在），停止轮询避免后台空转
+          if (emptyResponses >= 4 && pollTimer) {
+            clearInterval(pollTimer)
+            pollTimer = undefined
+          }
+          return
+        }
+        emptyResponses = 0
         const data = await res.json() as { status: string; progress: number; error?: string }
 
         if (data.status === "generating") {

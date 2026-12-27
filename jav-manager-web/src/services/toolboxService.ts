@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { fetchJson } from "./api"
+import { useShuffleStore } from "@/stores/shuffleStore"
 
 export interface RecruitStar {
   id: number
@@ -223,10 +224,12 @@ export function stopJavsp() {
 }
 
 export function useJavspRunner() {
+  const qc = useQueryClient()
   const [state, setState] = useState<JavspState | null>(null)
   const [logs, setLogs] = useState<JavspLogEntry[]>([])
   const [loading, setLoading] = useState(true)
   const lastSeqRef = useRef(0)
+  const prevStatusRef = useRef<string | null>(null)
 
   const poll = useCallback(async () => {
     const after = lastSeqRef.current
@@ -239,9 +242,21 @@ export function useJavspRunner() {
       setLogs((prev) => [...prev, ...res.logs].slice(-3000))
     }
     lastSeqRef.current = res.nextLogSeq
+    // 刮削完成并自动入库后，立即刷新前端片库/演员/筛选/统计缓存
+    if (prevStatusRef.current === "running" && res.status === "done" && res.ok > 0) {
+      useShuffleStore.getState().reset()
+      void qc.invalidateQueries({ queryKey: ["movies"] })
+      void qc.invalidateQueries({ queryKey: ["actors"] })
+      void qc.invalidateQueries({ queryKey: ["genres"] })
+      void qc.invalidateQueries({ queryKey: ["tags"] })
+      void qc.invalidateQueries({ queryKey: ["directors"] })
+      void qc.invalidateQueries({ queryKey: ["studios"] })
+      void qc.invalidateQueries({ queryKey: ["stats"] })
+    }
+    prevStatusRef.current = res.status
     setState(res)
     setLoading(false)
-  }, [])
+  }, [qc])
 
   useEffect(() => {
     let active = true

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { fetchJson } from "./api"
+import { useShuffleStore } from "@/stores/shuffleStore"
 
 export function useSettings() {
   return useQuery({
@@ -22,6 +23,16 @@ export function useSaveSettings() {
   })
 }
 
+export interface ScanResponse {
+  scanned: number
+  added: number
+  updated: number
+  removed: number
+  total: number
+  warnings?: string[]
+  missingDirectories?: string[]
+}
+
 export function useTriggerScan() {
   const qc = useQueryClient()
   return useMutation({
@@ -30,13 +41,21 @@ export function useTriggerScan() {
       dateRange: number
       scrapeActorInfo: boolean
       forceUpdate: boolean
+      scanNoMetadataMovies?: boolean
     }) =>
-      fetchJson<{ scanned: number; total: number }>("/movies/scan", {
+      fetchJson<ScanResponse>("/movies/scan", {
         method: "POST",
         body: JSON.stringify(body),
       }),
     onSuccess: () => {
+      useShuffleStore.getState().reset()
       qc.invalidateQueries({ queryKey: ["movies"] })
+      qc.invalidateQueries({ queryKey: ["actors"] })
+      qc.invalidateQueries({ queryKey: ["genres"] })
+      qc.invalidateQueries({ queryKey: ["tags"] })
+      qc.invalidateQueries({ queryKey: ["directors"] })
+      qc.invalidateQueries({ queryKey: ["studios"] })
+      qc.invalidateQueries({ queryKey: ["stats"] })
       qc.invalidateQueries({ queryKey: ["settings"] })
     },
   })

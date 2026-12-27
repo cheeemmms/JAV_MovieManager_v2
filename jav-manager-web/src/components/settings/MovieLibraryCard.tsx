@@ -17,10 +17,22 @@ export function MovieLibraryCard() {
   const avatarSyncMutation = useSyncActorAvatars()
   const [avatarSyncResult, setAvatarSyncResult] = useState<ActorAvatarSyncResult | null>(null)
 
+  const cleanPath = (raw: string) =>
+    raw
+      .split("|")
+      .map((s) => s.trim().replace(/^["']+|["']+$/g, ""))
+      .filter(Boolean)
+      .join("|")
+
   const onSubmit = async (data: SettingsForm) => {
+    const cleaned: SettingsForm = {
+      ...data,
+      movieDirectory: cleanPath(data.movieDirectory),
+      actorPhotoDirectory: cleanPath(data.actorPhotoDirectory ?? ""),
+    }
     try {
-      await saveMutation.mutateAsync(formToPayload(data))
-      reset(data)
+      await saveMutation.mutateAsync(formToPayload(cleaned))
+      reset(cleaned)
       toast.success("设置已保存")
     } catch {
       toast.error("设置保存失败")
@@ -28,17 +40,38 @@ export function MovieLibraryCard() {
   }
 
   const handleScan = async () => {
-    const data = getValues()
+    const raw = getValues()
+    const cleanedDir = cleanPath(raw.movieDirectory)
+    if (!cleanedDir) {
+      toast.error("请先填写影片目录路径")
+      return
+    }
+    const cleaned: SettingsForm = {
+      ...raw,
+      movieDirectory: cleanedDir,
+      actorPhotoDirectory: cleanPath(raw.actorPhotoDirectory ?? ""),
+    }
     try {
+      // 扫描前自动保存目录与扫描选项，避免页面未点“保存设置”导致后端读取旧配置
+      if (isDirty || cleaned.movieDirectory !== raw.movieDirectory) {
+        await saveMutation.mutateAsync(formToPayload(cleaned))
+        reset(cleaned)
+      }
       const result = await scanMutation.mutateAsync({
-        directory: data.movieDirectory,
-        dateRange: data.dateRange,
-        scrapeActorInfo: data.scrapeActorInfo,
-        forceUpdate: data.forceUpdate,
+        directory: cleaned.movieDirectory,
+        dateRange: cleaned.dateRange,
+        scrapeActorInfo: cleaned.scrapeActorInfo,
+        forceUpdate: cleaned.forceUpdate,
+        scanNoMetadataMovies: cleaned.scanNoMetadataMovies,
       })
-      toast.success(`扫描完成：发现 ${result.scanned} 部（共 ${result.total} 部）`)
-    } catch {
-      toast.error("扫描失败，请检查目录路径后重试")
+      const detail = `扫描完成：新增 ${result.added} 部，更新 ${result.updated} 部（库内共 ${result.total} 部）`
+      if (result.warnings && result.warnings.length > 0) {
+        toast.warning(`${detail}；注意：${result.warnings[0]}`)
+      } else {
+        toast.success(detail)
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "扫描失败，请检查目录路径后重试")
     }
   }
 
@@ -76,7 +109,7 @@ export function MovieLibraryCard() {
             icon={FolderOpen}
             placeholder="例如 D:\Movies\JAV"
             error={errors.movieDirectory?.message}
-            hint="包含 .nfo 元数据影片文件夹的根目录"
+            hint="包含影片文件夹的根目录（支持用 | 分隔多个目录，自动清理复制路径自带的引号）"
             {...register("movieDirectory")}
           />
 

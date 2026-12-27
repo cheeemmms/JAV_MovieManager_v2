@@ -132,7 +132,7 @@
 
 - 当前分支：`main`（与 `origin/main` 同步，最新提交 `3d148ea`：PR #7 收藏筛选一键开关与详情页回收站删除，Issue #6 已完成并合并）
 - 远程分支：`origin/main`（历史文档中 `origin/master` 为误写，已校正）
-- 版本状态：当前暂定版本 `v3.1.1`，**未发布**（未创建 tag / GitHub Release）；GitHub Release 最新仍为 `v3.1.0`（tag 指向 `b82b7ea`；资源 `JAV_MovieManager_v2_v3.1.0.zip` 在独立临时目录全新编译，已校验不含 `Data/Logs/Certs`、`.db/.log/.pfx` 个人数据；SHA256 `0280d78be40059245b42d2201d3be4bbf81daddfca41b3938a545e5659fd68fe`）
+- 版本状态：当前暂定版本 `v3.1.2`，**未发布**（未创建 tag / GitHub Release）；GitHub Release 最新仍为 `v3.1.0`（tag 指向 `b82b7ea`；资源 `JAV_MovieManager_v2_v3.1.0.zip` 在独立临时目录全新编译，已校验不含 `Data/Logs/Certs`、`.db/.log/.pfx` 个人数据；SHA256 `0280d78be40059245b42d2201d3be4bbf81daddfca41b3938a545e5659fd68fe`）
 - 工作区代码干净；根目录历史 Agent 报告/执行计划与本地临时目录（`.trae/`、`.workbuddy/`、`_temp_orphan/` 等）已于 2026-12-27 清理，过程产物不留在根目录、不提交
 - 刮削器已改用 `Scraper/Runtime` 便携 Python 运行时（构建生成，不入库）；旧 `Scraper/JavSP/.venv` 已废弃删除，不再依赖本机 Python 路径
 - 改动验证：`npm run lint` / `npm run build` / `dotnet build` 均通过；另用临时数据库与临时影片目录完成删除接口集成测试（独立目录全部关联文件移入回收站并清理目录；共享目录仅删除目标影片文件）
@@ -159,3 +159,4 @@
 | 2026-12-26 | 发布 v3.1.0（GitHub Release，全新编译发布包，排除个人数据） |
 | 2026-12-27 | 阶段 V：Issue #6 收藏筛选一键开关 + 详情页回收站删除（关联文件/共享目录安全）；验证 lint/build/dotnet build 与临时片库集成测试 |
 | 2026-12-27 | PR #7 合并至 main（squash `3d148ea`）；当前暂定版本 `v3.1.1`（不发布，最新 Release 仍为 `v3.1.0`）；已执行 `build.ps1` 发布 `publish/` 并通过维护者测试；记忆库同步 |
+| 2026-12-27 | 分支 `fix/v3.1.2-bugfixes`（基于 `main@c8c805d`）：从协作者 PR #11 精选纯 Bug 修复（扫描容错/防误删、续播进度、Preview 后台释放、演员作品数、播放器 404 区分、图片与路径处理、脚本兼容等；致谢 @tonyfvc2），**不纳入**自动检修/自愈功能与降门槛自动入库规则；暂定版本更新为 `v3.1.2`（不发布，最新 Release 仍为 `v3.1.0`） |

@@ -81,12 +81,6 @@ public class StreamService(
         return filePath == null ? null : _previewService.GetPreviewInfo(filePath, imdbId);
     }
 
-    public async Task<string?> GeneratePreviewAsync(string imdbId)
-    {
-        var filePath = GetMovieFilePath(imdbId);
-        return filePath == null ? null : await _previewService.GeneratePreviewAsync(filePath, imdbId);
-    }
-
     public async Task<bool> IsPreviewGenerationEnabledAsync()
     {
         return await _settings.GetAsync("PreviewGenerationEnabled") != "false";
