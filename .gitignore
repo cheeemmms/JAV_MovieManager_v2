@@ -43,8 +43,7 @@ Desktop.ini
 *.swo
 .vscode/
 
-# ===== Dev Docs (not for release) =====
-memory-bank/
+# ===== Archives =====
 *.zip
 
 # ===== Local Workspace / Scratch =====
