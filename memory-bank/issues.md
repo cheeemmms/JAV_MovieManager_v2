@@ -40,3 +40,4 @@
 | 2026-12-26 | 刮削 Python 改为便携运行时（`Scraper/Runtime/python` + `prepare-runtime.ps1` + `requirements-runtime.txt`），移除本机 `.venv` 依赖；NewMovie 浏览器改为动态探测系统 Chrome/Edge；`build.ps1` 集成运行时生成与打包 |
 | 2026-12-26 | 发布 v3.1.0；本 session 结束，无待解决项 |
 | 2026-12-27 | 完成 Issue #6：筛选面板“仅看收藏”一键开关（激活条可移除、已保存筛选兼容）；详情页删除影片（确认弹窗、移入回收站、关联文件清理、共享目录安全、失败保留 DB）；无新增待解决项 |
+| 2026-12-27 | PR #7 已合并至 main（squash `3d148ea`）；当前暂定版本 `v3.1.1`（不发布）；无新增待解决项 |

@@ -30,7 +30,7 @@
 | 2026-12-19 | R | 顶栏新增“工具箱”：关注与更新（NewMovie 网页管理+检查更新）+ JavSP 刮削（运行页/日志窗口/设置页）；内部 Python 引擎 `Scraper/Engine/engine.py`；移除旧 JavScraperService/ScraperController/设置页卡片 |
 | 2026-12-19 | S | 完善工具箱：扫描目录/落盘目录分离与持久化；刮削后自动移动到落盘目录并直接入库；修复 poster 直接从 fanart 复制的问题（改为 JavSP 1.42 比例裁剪） |
 | 2026-12-19 | T | 修复顶栏搜索（cmdk 显式 `value` + `shouldFilter=false`）；新增设置页数据备份（`/api/data/export|import`：观看明细/片单快照/工具箱配置/整体设置 JSON 导出导入） |
-| 2026-12-27 | V | 收藏筛选一键开关（筛选面板/激活筛选条/已保存筛选）与详情页影片删除（确认弹窗、回收站、关联文件清理、共享目录安全） |
+| 2026-12-27 | V | 收藏筛选一键开关（筛选面板/激活筛选条/已保存筛选）与详情页影片删除（确认弹窗、回收站、关联文件清理、共享目录安全）；Issue #6 / PR #7 已合并至 main（`3d148ea`） |
 
 ---
 
@@ -73,6 +73,7 @@
 - **Clear-Directory 失败**: 改用 `Get-ChildItem` + `Remove-Item -LiteralPath`
 - **构建时文件锁**: 构建前停止 jav-manager-api/tray
 - **Scraper venv 发布**: `build.ps1` 显式复制 `Scraper/`；复制前先删目标目录避免嵌套
+- **npm devDependencies 被省略**: 当前 shell 存在 `NODE_ENV=production` 时，`build.ps1` 内 `npm install` 会移除 `typescript` 等 devDependencies，导致 `tsc` 找不到且脚本仍继续发布；构建前清除 `NODE_ENV` 或显式安装 devDependencies
 
 ### 前端
 - **Settings 转圈**: RHF `watch()` 与 React 19 不兼容 → 用 `Controller`/`FormProvider`
@@ -129,12 +130,13 @@
 
 ## 四、当前工作区状态（2026-12-27）
 
-- 当前分支：`feat/favorite-filter-and-delete`（基于 `main`，对应任务契约 Issue #6：收藏筛选一键开关与详情页回收站删除）；`main` 最新已发布代码提交为 `b82b7ea`
-- 远程分支：`origin/main`（历史文档中 `origin/master` 为误写）
-- 已发布 GitHub Release `v3.1.0`（tag 指向 `b82b7ea`；资源 `JAV_MovieManager_v2_v3.1.0.zip` 在独立临时目录全新编译，已校验不含 `Data/Logs/Certs`、`.db/.log/.pfx` 个人数据；SHA256 `0280d78be40059245b42d2201d3be4bbf81daddfca41b3938a545e5659fd68fe`）
+- 当前分支：`main`（与 `origin/main` 同步，最新提交 `3d148ea`：PR #7 收藏筛选一键开关与详情页回收站删除，Issue #6 已完成并合并）
+- 远程分支：`origin/main`（历史文档中 `origin/master` 为误写，已校正）
+- 版本状态：当前暂定版本 `v3.1.1`，**未发布**（未创建 tag / GitHub Release）；GitHub Release 最新仍为 `v3.1.0`（tag 指向 `b82b7ea`；资源 `JAV_MovieManager_v2_v3.1.0.zip` 在独立临时目录全新编译，已校验不含 `Data/Logs/Certs`、`.db/.log/.pfx` 个人数据；SHA256 `0280d78be40059245b42d2201d3be4bbf81daddfca41b3938a545e5659fd68fe`）
 - 工作区代码干净；根目录历史 Agent 报告/执行计划与本地临时目录（`.trae/`、`.workbuddy/`、`_temp_orphan/` 等）已于 2026-12-27 清理，过程产物不留在根目录、不提交
 - 刮削器已改用 `Scraper/Runtime` 便携 Python 运行时（构建生成，不入库）；旧 `Scraper/JavSP/.venv` 已废弃删除，不再依赖本机 Python 路径
 - 改动验证：`npm run lint` / `npm run build` / `dotnet build` 均通过；另用临时数据库与临时影片目录完成删除接口集成测试（独立目录全部关联文件移入回收站并清理目录；共享目录仅删除目标影片文件）
+- 发布验证：已执行 `build.ps1` 生成 `publish/`（前端/API/托盘/便携 Python 运行时），维护者测试通过；`publish/api/Data`、`Logs`、`Certs` 由构建脚本保留
 - 注意：重启托盘程序前需执行 `build.ps1` 更新 `publish/`；`dotnet build` / `npm run build` 只更新开发产物
 
 ---
@@ -156,3 +158,4 @@
 | 2026-12-26 | 刮削器改为便携 Python 运行时（`Scraper/Runtime` + `prepare-runtime.ps1` + `requirements-runtime.txt`）；NewMovie 浏览器动态探测系统 Chrome/Edge；build.ps1 集成运行时生成 |
 | 2026-12-26 | 发布 v3.1.0（GitHub Release，全新编译发布包，排除个人数据） |
 | 2026-12-27 | 阶段 V：Issue #6 收藏筛选一键开关 + 详情页回收站删除（关联文件/共享目录安全）；验证 lint/build/dotnet build 与临时片库集成测试 |
+| 2026-12-27 | PR #7 合并至 main（squash `3d148ea`）；当前暂定版本 `v3.1.1`（不发布，最新 Release 仍为 `v3.1.0`）；已执行 `build.ps1` 发布 `publish/` 并通过维护者测试；记忆库同步 |
