@@ -79,4 +79,4 @@
 | 构建脚本 | `build.ps1`：前端 `npm run build` → 调用 `Scraper/prepare-runtime.ps1` 生成便携运行时 → API `dotnet publish` 到 `publish/api`（保留 `Data`/`Logs`/`Certs`）→ 复制 `Scraper/`（含 `Engine/`、`JavSP/`、`Runtime/`，排除旧 `.venv`）→ 发布托盘到 `publish/` |
 | 更新脚本 | `update.ps1` 随发布产物复制到 `publish/` |
 | 运行入口 | `publish/jav-manager-tray.exe` |
-| 分支 | 主线 `main`（已推送 `origin/master`）；`refactor/grand-rewrite` 已合并入主线；GitHub Release 最新为 `v3.1.0` |
+| 分支 | 主线 `main`（已推送 `origin/main`）；`refactor/grand-rewrite` 已合并入主线；当前暂定版本 `v3.1.1`（未发布）；GitHub Release 最新为 `v3.1.0` |
