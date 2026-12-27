@@ -75,11 +75,16 @@ public class ToolboxJavspService(IServiceScopeFactory scopeFactory, ToolboxEngin
             var settingsStore = scope.ServiceProvider.GetRequiredService<SettingsStore>();
             var settings = await ToolboxSettingsHelper.LoadJavspAsync(settingsStore);
             var movieDirectory = (await settingsStore.GetAsync("MovieDirectory") ?? "").Trim();
-            var libraryDirectory = !string.IsNullOrWhiteSpace(settings.LibraryDirectory)
-                ? settings.LibraryDirectory.Trim()
-                : movieDirectory;
+            var allLibraryDirs = FileScannerService.SplitDirectories(
+                !string.IsNullOrWhiteSpace(settings.LibraryDirectory)
+                    ? settings.LibraryDirectory
+                    : movieDirectory);
+            var primaryLibraryDir = allLibraryDirs.FirstOrDefault(Directory.Exists)
+                ?? allLibraryDirs.FirstOrDefault()
+                ?? string.Empty;
             var scanner = scope.ServiceProvider.GetRequiredService<FileScannerService>();
-            var scan = scanner.ScanFiles(directory, -1, true);
+            var cleanScanDir = FileScannerService.NormalizeDirectoryPath(directory);
+            var scan = scanner.ScanFiles(cleanScanDir, -1, true);
             var targets = scan.Movies
                 .Select(m => new TargetFilter
                 {
@@ -97,11 +102,11 @@ public class ToolboxJavspService(IServiceScopeFactory scopeFactory, ToolboxEngin
             {
                 _state.Total = targets.Count;
             }
-            AddLog("info", $"开始刮削目录: {directory}，发现 {targets.Count} 个目标");
-            if (string.IsNullOrWhiteSpace(libraryDirectory))
+            AddLog("info", $"开始刮削目录: {cleanScanDir}，发现 {targets.Count} 个目标");
+            if (string.IsNullOrWhiteSpace(primaryLibraryDir))
                 AddLog("warn", "未配置落盘目录（影片目录），刮削后不会移动文件");
             else
-                AddLog("info", $"落盘目录: {libraryDirectory}（刮削完成后自动移动并入库）");
+                AddLog("info", $"落盘目录: {primaryLibraryDir}（刮削完成后自动移动并入库）");
             if (string.IsNullOrWhiteSpace(settings.ProxyUrl))
                 AddLog("warn", "未配置代理，将直连抓取站点");
             else
@@ -136,10 +141,13 @@ public class ToolboxJavspService(IServiceScopeFactory scopeFactory, ToolboxEngin
                 _process = process;
                 _inputFile = inputFile;
             }
-            var videoPaths = targets
-                .GroupBy(t => t.ImdbId)
-                .ToDictionary(g => g.Key, g => g.First().VideoPath);
-            _ = Task.Run(() => RunAsync(process, videoPaths, libraryDirectory));
+            var videoLocations = scan.Movies
+                .GroupBy(m => m.ImdbId, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.First().MovieLocation.Split('|', StringSplitOptions.RemoveEmptyEntries).ToList(),
+                    StringComparer.OrdinalIgnoreCase);
+            _ = Task.Run(() => RunAsync(process, videoLocations, primaryLibraryDir, allLibraryDirs));
         }
         catch (Exception ex)
         {
@@ -168,7 +176,11 @@ public class ToolboxJavspService(IServiceScopeFactory scopeFactory, ToolboxEngin
         ToolboxEngine.Kill(process);
     }
 
-    private async Task RunAsync(Process process, Dictionary<string, string> videoPaths, string libraryDirectory)
+    private async Task RunAsync(
+        Process process,
+        Dictionary<string, List<string>> videoLocations,
+        string primaryLibraryDir,
+        List<string> allLibraryDirs)
     {
         var details = new List<EngineMovieResult>();
         var error = string.Empty;
@@ -246,7 +258,7 @@ public class ToolboxJavspService(IServiceScopeFactory scopeFactory, ToolboxEngin
         {
             try
             {
-                var applied = await ApplyResultsAsync(details, videoPaths, libraryDirectory);
+                var applied = await ApplyResultsAsync(details, videoLocations, primaryLibraryDir, allLibraryDirs);
                 if (applied > 0)
                     AddLog("info", $"已自动入库/更新 {applied} 部影片的数据库记录");
                 lock (_lock)
@@ -283,7 +295,11 @@ public class ToolboxJavspService(IServiceScopeFactory scopeFactory, ToolboxEngin
         _inputFile = null;
     }
 
-    private async Task<int> ApplyResultsAsync(List<EngineMovieResult> details, Dictionary<string, string> videoPaths, string libraryDirectory)
+    private async Task<int> ApplyResultsAsync(
+        List<EngineMovieResult> details,
+        Dictionary<string, List<string>> videoLocations,
+        string primaryLibraryDir,
+        List<string> allLibraryDirs)
     {
         var okResults = details.Where(r => r.Status == "ok" && !string.IsNullOrWhiteSpace(r.ImdbId)).ToList();
         if (okResults.Count == 0) return 0;
@@ -300,37 +316,50 @@ public class ToolboxJavspService(IServiceScopeFactory scopeFactory, ToolboxEngin
         foreach (var r in okResults)
         {
             existing.TryGetValue(r.ImdbId, out var ex);
-            var sourceVideo = videoPaths.GetValueOrDefault(r.ImdbId) ?? "";
-            var videoPath = sourceVideo;
+            var sourceVideos = videoLocations.GetValueOrDefault(r.ImdbId) ?? new List<string>();
+            var sourceVideo = sourceVideos.FirstOrDefault() ?? "";
+            var finalVideos = new List<string>(sourceVideos);
             var posterPath = r.PosterPath;
             var fanartPath = r.FanartPath;
             var moved = false;
 
-            if (!string.IsNullOrWhiteSpace(libraryDirectory) &&
+            var alreadyInLibrary = !string.IsNullOrWhiteSpace(sourceVideo) &&
+                allLibraryDirs.Any(d => IsUnderDirectory(sourceVideo, d));
+
+            if (!string.IsNullOrWhiteSpace(primaryLibraryDir) &&
                 !string.IsNullOrWhiteSpace(sourceVideo) &&
                 System.IO.File.Exists(sourceVideo) &&
-                !IsUnderDirectory(sourceVideo, libraryDirectory))
+                !alreadyInLibrary)
             {
                 try
                 {
-                    var destDir = BuildDestinationDirectory(libraryDirectory, r);
+                    var destDir = BuildDestinationDirectory(primaryLibraryDir, r);
                     Directory.CreateDirectory(destDir);
-                    var destVideo = Path.Combine(destDir, Path.GetFileName(sourceVideo));
-                    if (!string.Equals(Path.GetFullPath(sourceVideo), Path.GetFullPath(destVideo), StringComparison.OrdinalIgnoreCase))
-                        File.Move(sourceVideo, destVideo, overwrite: true);
-                    videoPath = destVideo;
-                    moved = true;
-
-                    var sourceDir = Path.GetDirectoryName(sourceVideo);
-                    var sourceStem = Path.GetFileNameWithoutExtension(sourceVideo);
-                    if (!string.IsNullOrEmpty(sourceDir))
+                    var movedVideos = new List<string>();
+                    foreach (var sv in sourceVideos.Where(File.Exists))
                     {
-                        foreach (var ext in new[] { ".srt", ".ass", ".vtt" })
+                        var destVideo = Path.Combine(destDir, Path.GetFileName(sv));
+                        if (!string.Equals(Path.GetFullPath(sv), Path.GetFullPath(destVideo), StringComparison.OrdinalIgnoreCase))
+                            File.Move(sv, destVideo, overwrite: true);
+                        movedVideos.Add(destVideo);
+
+                        var svDir = Path.GetDirectoryName(sv);
+                        var svStem = Path.GetFileNameWithoutExtension(sv);
+                        if (!string.IsNullOrEmpty(svDir))
                         {
-                            var sub = Path.Combine(sourceDir, sourceStem + ext);
-                            if (File.Exists(sub))
-                                MoveCompanion(sub, destDir);
+                            foreach (var ext in new[] { ".srt", ".ass", ".vtt" })
+                            {
+                                var sub = Path.Combine(svDir, svStem + ext);
+                                if (File.Exists(sub))
+                                    MoveCompanion(sub, destDir);
+                            }
                         }
+                    }
+
+                    if (movedVideos.Count > 0)
+                    {
+                        finalVideos = movedVideos;
+                        moved = true;
                     }
 
                     MoveCompanion(r.NfoPath, destDir);
@@ -342,7 +371,10 @@ public class ToolboxJavspService(IServiceScopeFactory scopeFactory, ToolboxEngin
                 }
             }
 
-            if (!string.IsNullOrWhiteSpace(libraryDirectory) && IsUnderDirectory(videoPath, libraryDirectory))
+            var videoPath = finalVideos.FirstOrDefault() ?? sourceVideo;
+            var isNowInLibrary = !string.IsNullOrWhiteSpace(videoPath) &&
+                allLibraryDirs.Any(d => IsUnderDirectory(videoPath, d));
+            if (isNowInLibrary)
             {
                 var finalDir = Path.GetDirectoryName(videoPath);
                 if (!string.IsNullOrEmpty(finalDir))
@@ -367,6 +399,12 @@ public class ToolboxJavspService(IServiceScopeFactory scopeFactory, ToolboxEngin
                     ? System.IO.File.GetCreationTime(videoPath).ToString("yyyy-MM-dd")
                     : DateTime.Now.ToString("yyyy-MM-dd"));
 
+            var existingLocValid = !string.IsNullOrWhiteSpace(ex?.MovieLocation) &&
+                ex!.MovieLocation.Split('|', StringSplitOptions.RemoveEmptyEntries).Any(File.Exists);
+            var finalMovieLocation = moved
+                ? string.Join("|", finalVideos)
+                : (existingLocValid ? ex!.MovieLocation : string.Join("|", finalVideos));
+
             var movie = new Movie
             {
                 ImdbId = r.ImdbId,
@@ -378,9 +416,7 @@ public class ToolboxJavspService(IServiceScopeFactory scopeFactory, ToolboxEngin
                 Studio = r.Studio,
                 PosterFileLocation = !string.IsNullOrEmpty(posterPath) ? posterPath : ex?.PosterFileLocation ?? "",
                 FanArtLocation = !string.IsNullOrEmpty(fanartPath) ? fanartPath : ex?.FanArtLocation ?? "",
-                MovieLocation = moved
-                    ? videoPath
-                    : (!string.IsNullOrEmpty(ex?.MovieLocation) ? ex!.MovieLocation : videoPath),
+                MovieLocation = finalMovieLocation,
                 DateAdded = dateAdded,
                 ReleaseDate = r.ReleaseDate,
                 HasNfo = r.HasNfoWritten || (ex?.HasNfo ?? false),

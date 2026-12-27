@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory=$true)]
     [string]$NewVersionPath
 )
@@ -19,7 +19,7 @@ Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 
 Write-Host "This will replace all program files while keeping your data." -ForegroundColor Yellow
-Write-Host "Database and logs in api\Data\ and api\Logs\ will NOT be touched." -ForegroundColor Yellow
+Write-Host "Database, logs, and HTTPS certs in api\Data\, api\Logs\, api\Certs\ will NOT be touched." -ForegroundColor Yellow
 Write-Host ""
 
 $confirm = Read-Host "Type 'yes' to continue"
@@ -28,22 +28,33 @@ if ($confirm -ne "yes") {
     exit 0
 }
 
-$preserveFolders = @("Data", "Logs")
+foreach ($procName in @("jav-manager-tray", "jav-manager-api")) {
+    $running = Get-Process -Name $procName -ErrorAction SilentlyContinue
+    if ($running) {
+        Write-Host "Stopping running $procName..." -ForegroundColor Yellow
+        $running | Stop-Process -Force
+        $running | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
+    }
+}
+
+$preserveFolders = @("Data", "Logs", "Certs")
 $currentApi = Join-Path $root "api"
 
 Write-Host "[1/3] Preserving data..." -ForegroundColor Yellow
-$backupDir = Join-Path $env:TEMP "jav-manager-backup"
+$backupDir = Join-Path $env:TEMP ("jav-manager-backup-" + [DateTime]::Now.ToString("yyyyMMddHHmmss"))
 New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
 foreach ($folder in $preserveFolders) {
     $src = Join-Path $currentApi $folder
     if (Test-Path $src) {
-        Copy-Item -Recurse -Force $src "$backupDir\$folder"
+        Copy-Item -Recurse -Force $src (Join-Path $backupDir $folder)
         Write-Host "  Saved $folder" -ForegroundColor Green
     }
 }
 
 Write-Host "[2/3] Replacing program files..." -ForegroundColor Yellow
-Get-ChildItem $root -Exclude "update.ps1" | Remove-Item -Recurse -Force
+Get-ChildItem -Path $root -Exclude "update.ps1" | ForEach-Object {
+    Remove-Item -LiteralPath $_.FullName -Recurse -Force
+}
 Copy-Item -Recurse -Force "$NewVersionPath\*" $root
 
 Write-Host "[3/3] Restoring data..." -ForegroundColor Yellow
@@ -51,12 +62,12 @@ foreach ($folder in $preserveFolders) {
     $src = Join-Path $backupDir $folder
     $dest = Join-Path $currentApi $folder
     if (Test-Path $src) {
-        if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
+        if (Test-Path $dest) { Remove-Item -LiteralPath $dest -Recurse -Force }
         Copy-Item -Recurse -Force $src $dest
         Write-Host "  Restored $folder" -ForegroundColor Green
     }
 }
-Remove-Item -Recurse -Force $backupDir
+Remove-Item -LiteralPath $backupDir -Recurse -Force
 
 Write-Host ""
 Write-Host "========================================" -ForegroundColor Cyan

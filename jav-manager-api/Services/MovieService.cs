@@ -10,24 +10,32 @@ public sealed record DeleteMovieResult(bool Found, bool Success, string? Error, 
 
 public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
 {
-    private static readonly string[] MovieVideoExtensions = [".avi", ".mp4", ".wmv", ".mkv"];
     private static readonly string[] CompanionExtensions = [".nfo", ".srt", ".ass", ".vtt"];
 
-    public async Task InsertMoviesAsync(List<Movie> scannedMovies, bool scrapeActorInfo = false, bool forceUpdate = false)
+    public async Task<(int Added, int Updated)> InsertMoviesAsync(List<Movie> scannedMovies, bool scrapeActorInfo = false, bool forceUpdate = false)
     {
-        var count = 0;
+        var added = 0;
+        var updated = 0;
+        if (scannedMovies.Count == 0) return (0, 0);
+
         try
         {
-            await EnsureActorsExistAsync(scannedMovies.SelectMany(m => m.MovieActors.Select(ma => ma.Actor.Name)).Distinct().ToList());
-            await EnsureGenresExistAsync(scannedMovies.SelectMany(m => m.MovieGenres.Select(mg => mg.Genre.Name)).Distinct().ToList());
-            await EnsureTagsExistAsync(scannedMovies.SelectMany(m => m.MovieTags.Select(mt => mt.Tag.Name)).Distinct().ToList());
+            await EnsureActorsExistAsync(scannedMovies.SelectMany(m => m.MovieActors.Select(ma => ma.Actor.Name)).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList());
+            await EnsureGenresExistAsync(scannedMovies.SelectMany(m => m.MovieGenres.Select(mg => mg.Genre.Name)).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList());
+            await EnsureTagsExistAsync(scannedMovies.SelectMany(m => m.MovieTags.Select(mt => mt.Tag.Name)).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList());
 
             if (scrapeActorInfo)
                 await _scrapeService.ScrapeActorInfoAsync();
 
-            var dbActors = await _context.Actors.ToDictionaryAsync(a => a.Name);
-            var dbGenres = await _context.Genres.ToDictionaryAsync(g => g.Name);
-            var dbTags = await _context.Tags.ToDictionaryAsync(t => t.Name);
+            var dbActors = (await _context.Actors.ToListAsync())
+                .GroupBy(a => a.Name)
+                .ToDictionary(g => g.Key, g => g.First());
+            var dbGenres = (await _context.Genres.ToListAsync())
+                .GroupBy(g => g.Name)
+                .ToDictionary(g => g.Key, g => g.First());
+            var dbTags = (await _context.Tags.ToListAsync())
+                .GroupBy(t => t.Name)
+                .ToDictionary(g => g.Key, g => g.First());
 
             foreach (var scannedMovie in scannedMovies)
             {
@@ -42,7 +50,7 @@ public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
                     if (existingMovie == null)
                     {
                         AddNewMovie(scannedMovie, dbActors, dbGenres, dbTags);
-                        count++;
+                        added++;
                     }
                     else
                     {
@@ -50,7 +58,7 @@ public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
                         if (IsUpdated(scannedMovie, existingMovie) || forceUpdate)
                         {
                             UpdateExistingMovie(existingMovie, scannedMovie, dbActors, dbGenres, dbTags);
-                            count++;
+                            updated++;
                         }
                     }
 
@@ -58,25 +66,29 @@ public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
                 }
                 catch (Exception ex)
                 {
-                    Log.Error($"An error occurs when processing movie: {scannedMovie.ImdbId} \n\r");
-                    Log.Error(ex.ToString());
+                    Log.Error(ex, "An error occurs when processing movie: {ImdbId}", scannedMovie.ImdbId);
                 }
             }
 
-            Log.Debug($"{count} movies have been added or updated!");
+            Log.Debug("{Added} movies added, {Updated} movies updated.", added, updated);
         }
         catch (Exception ex)
         {
-            Log.Error("An error occurs when processing movies. \n\r");
-            Log.Error(ex.ToString());
+            Log.Error(ex, "An error occurs when processing movies.");
         }
+
+        return (added, updated);
     }
 
     public async Task<List<string>> DeleteNonExistentMoviesAsync(List<string> existingImdbIds)
     {
-        var moviesToRemove = await _context.Movies
-            .Where(m => !existingImdbIds.Contains(m.ImdbId))
-            .ToListAsync();
+        var existingSet = new HashSet<string>(existingImdbIds, StringComparer.OrdinalIgnoreCase);
+        var allMovies = await _context.Movies.ToListAsync();
+        var moviesToRemove = allMovies
+            .Where(m => !existingSet.Contains(m.ImdbId))
+            .ToList();
+
+        if (moviesToRemove.Count == 0) return new List<string>();
 
         _context.Movies.RemoveRange(moviesToRemove);
         await _context.SaveChangesAsync();
@@ -212,7 +224,7 @@ public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
             var hasOtherVideo = Directory.EnumerateFiles(dir)
                 .Select(Path.GetFullPath)
                 .Any(file => !files.Contains(file) &&
-                    MovieVideoExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase));
+                    FileScannerService.MovieExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase));
             if (hasOtherVideo) continue;
 
             AddIfExists(files, Path.Combine(dir, "poster.jpg"));
@@ -318,7 +330,7 @@ public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
         }
     }
 
-    private async Task CleanupOrphanedEntitiesAsync()
+    public async Task<(int Actors, int Genres, int Tags)> CleanupOrphanedEntitiesAsync()
     {
         var orphanedActors = await _context.Actors.Where(a => !a.MovieActors.Any()).ToListAsync();
         var orphanedGenres = await _context.Genres.Where(g => !g.MovieGenres.Any()).ToListAsync();
@@ -329,10 +341,13 @@ public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
         if (orphanedTags.Count > 0) _context.Tags.RemoveRange(orphanedTags);
         if (orphanedActors.Count + orphanedGenres.Count + orphanedTags.Count > 0)
             await _context.SaveChangesAsync();
+
+        return (orphanedActors.Count, orphanedGenres.Count, orphanedTags.Count);
     }
 
     private async Task EnsureActorsExistAsync(List<string> actorNames)
     {
+        if (actorNames.Count == 0) return;
         var existing = await _context.Actors.Where(a => actorNames.Contains(a.Name)).Select(a => a.Name).ToListAsync();
         foreach (var name in actorNames.Except(existing))
             _context.Actors.Add(new Actor { Name = name });
@@ -341,6 +356,7 @@ public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
 
     private async Task EnsureGenresExistAsync(List<string> genreNames)
     {
+        if (genreNames.Count == 0) return;
         var existing = await _context.Genres.Where(g => genreNames.Contains(g.Name)).Select(g => g.Name).ToListAsync();
         foreach (var name in genreNames.Except(existing))
             _context.Genres.Add(new Genre { Name = name });
@@ -349,6 +365,7 @@ public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
 
     private async Task EnsureTagsExistAsync(List<string> tagNames)
     {
+        if (tagNames.Count == 0) return;
         var existing = await _context.Tags.Where(t => tagNames.Contains(t.Name)).Select(t => t.Name).ToListAsync();
         foreach (var name in tagNames.Except(existing))
             _context.Tags.Add(new Tag { Name = name });
@@ -386,8 +403,10 @@ public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
         existing.Runtime = scanned.Runtime;
         existing.Director = scanned.Director;
         existing.Studio = scanned.Studio;
-        existing.PosterFileLocation = scanned.PosterFileLocation;
-        existing.FanArtLocation = scanned.FanArtLocation;
+        if (!string.IsNullOrEmpty(scanned.PosterFileLocation) || !File.Exists(existing.PosterFileLocation))
+            existing.PosterFileLocation = scanned.PosterFileLocation;
+        if (!string.IsNullOrEmpty(scanned.FanArtLocation) || !File.Exists(existing.FanArtLocation))
+            existing.FanArtLocation = scanned.FanArtLocation;
         existing.MovieLocation = scanned.MovieLocation;
         existing.ReleaseDate = scanned.ReleaseDate;
         existing.HasNfo = scanned.HasNfo;
@@ -404,16 +423,19 @@ public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
 
     private static void AddRelations(Movie target, Movie source, Dictionary<string, Actor> dbActors, Dictionary<string, Genre> dbGenres, Dictionary<string, Tag> dbTags)
     {
+        var addedActors = new HashSet<int>();
         foreach (var ma in source.MovieActors)
-            if (dbActors.TryGetValue(ma.Actor.Name, out var actor))
+            if (dbActors.TryGetValue(ma.Actor.Name, out var actor) && addedActors.Add(actor.Id))
                 target.MovieActors.Add(new MovieActor { ImdbId = source.ImdbId, ActorId = actor.Id });
 
+        var addedGenres = new HashSet<int>();
         foreach (var mg in source.MovieGenres)
-            if (dbGenres.TryGetValue(mg.Genre.Name, out var genre))
+            if (dbGenres.TryGetValue(mg.Genre.Name, out var genre) && addedGenres.Add(genre.Id))
                 target.MovieGenres.Add(new MovieGenre { ImdbId = source.ImdbId, GenreId = genre.Id });
 
+        var addedTags = new HashSet<int>();
         foreach (var mt in source.MovieTags)
-            if (dbTags.TryGetValue(mt.Tag.Name, out var tag))
+            if (dbTags.TryGetValue(mt.Tag.Name, out var tag) && addedTags.Add(tag.Id))
                 target.MovieTags.Add(new MovieTag { ImdbId = source.ImdbId, TagId = tag.Id });
     }
 
@@ -425,6 +447,12 @@ public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
             || scanned.Runtime != existing.Runtime
             || scanned.Director != existing.Director
             || scanned.Studio != existing.Studio
-            || scanned.MovieLocation != existing.MovieLocation;
+            || scanned.ReleaseDate != existing.ReleaseDate
+            || scanned.MovieLocation != existing.MovieLocation
+            || (!string.IsNullOrEmpty(scanned.PosterFileLocation) && scanned.PosterFileLocation != existing.PosterFileLocation)
+            || (!string.IsNullOrEmpty(scanned.FanArtLocation) && scanned.FanArtLocation != existing.FanArtLocation)
+            || (scanned.HasNfo && !existing.HasNfo)
+            || (existing.MovieActors.Count == 0 && scanned.MovieActors.Count > 0)
+            || (existing.MovieGenres.Count == 0 && scanned.MovieGenres.Count > 0);
     }
 }

@@ -6,16 +6,19 @@ import { Navbar } from "./Navbar"
 import { FilterPanel } from "@/components/filter/FilterPanel"
 import { ActiveFiltersBar } from "@/components/filter/ActiveFiltersBar"
 import { SearchBar } from "@/components/filter/SearchBar"
+import { DiagnosticsDialog } from "@/components/diagnostics/DiagnosticsDialog"
 import { cn } from "@/lib/utils"
 
 interface LayoutContextType {
   openFilter: () => void
   openSearch: () => void
+  openDiagnostics: () => void
 }
 
 const LayoutContext = createContext<LayoutContextType>({
   openFilter: () => {},
   openSearch: () => {},
+  openDiagnostics: () => {},
 })
 
 export function useLayout() {
@@ -25,6 +28,7 @@ export function useLayout() {
 export function AppLayout() {
   const [filterOpen, setFilterOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false)
   const queryClient = useQueryClient()
 
   const handleFilterClose = () => {
@@ -37,6 +41,7 @@ export function AppLayout() {
       value={{
         openFilter: () => setFilterOpen(true),
         openSearch: () => setSearchOpen(true),
+        openDiagnostics: () => setDiagnosticsOpen(true),
       }}
     >
       <div className="flex min-h-screen bg-background text-foreground">
@@ -66,6 +71,7 @@ export function AppLayout() {
       )}
 
       <SearchBar externalOpen={searchOpen} onExternalOpenChange={setSearchOpen} />
+      <DiagnosticsDialog open={diagnosticsOpen} onOpenChange={setDiagnosticsOpen} />
     </LayoutContext.Provider>
   )
 }

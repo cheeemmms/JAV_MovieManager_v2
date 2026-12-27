@@ -155,8 +155,16 @@ public partial class MainWindow : Window
                     var useHttps = remote.TryGetProperty("UseHttps", out var h) && h.GetBoolean();
                     var port = remote.TryGetProperty("Port", out var p) && p.TryGetInt32(out var v) ? v : DefaultPort;
 
-                    if (enabled && useHttps)
-                        return ("https", port);
+                    if (enabled)
+                        return (useHttps ? "https" : "http", port);
+                }
+
+                if (root.TryGetProperty("ApiSettings", out var apiSettings) &&
+                    apiSettings.TryGetProperty("Urls", out var urlsEl) &&
+                    urlsEl.ValueKind == JsonValueKind.String &&
+                    Uri.TryCreate(urlsEl.GetString()?.Split(';')[0].Trim(), UriKind.Absolute, out var uri))
+                {
+                    return (uri.Scheme, uri.Port);
                 }
             }
         }

@@ -159,3 +159,4 @@
 | 2026-12-26 | 发布 v3.1.0（GitHub Release，全新编译发布包，排除个人数据） |
 | 2026-12-27 | 阶段 V：Issue #6 收藏筛选一键开关 + 详情页回收站删除（关联文件/共享目录安全）；验证 lint/build/dotnet build 与临时片库集成测试 |
 | 2026-12-27 | PR #7 合并至 main（squash `3d148ea`）；当前暂定版本 `v3.1.1`（不发布，最新 Release 仍为 `v3.1.0`）；已执行 `build.ps1` 发布 `publish/` 并通过维护者测试；记忆库同步 |
+| 2026-12-27 | 阶段 W（协作者 v3.3.0 PR，基于 `main@c8c805d`）：新增网页一键「自动检修与修复」（`/api/diagnostics/check|repair|repair/{imdbId}` + 顶栏/设置/空库/播放器入口）；修复视频路径失联实时自愈、新加视频漏扫（大小写/下划线/数字前缀/多扩展名/无番号本地视频）、扫描异常防误删、续播进度回写、演员作品数统计、播放器 404 误报 HEVC、Preview 后台 Scoped DbContext 释放、JavSP 多目录/多段视频与 PowerShell 5.1 脚本兼容性 |

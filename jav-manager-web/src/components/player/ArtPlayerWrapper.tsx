@@ -50,12 +50,12 @@ export function ArtPlayerWrapper({
 
     const token = getToken()
     const tokenParam = token ? `?token=${encodeURIComponent(token)}` : ""
-    const infoUrl = `${API_BASE}/stream/${imdbId}/preview-info${tokenParam}`
+    const infoUrl = `${API_BASE}/stream/${encodeURIComponent(imdbId)}/preview-info${tokenParam}`
 
     const controller = new AbortController()
     fetch(infoUrl, { signal: controller.signal })
       .then((res) => {
-        if (!res.ok) return null
+        if (!res.ok || res.status === 204) return null
         return res.json() as Promise<{ number: number; width: number; height: number; column: number }>
       })
       .then((data) => {
@@ -63,7 +63,7 @@ export function ArtPlayerWrapper({
         setThumbState({
           imdbId,
           config: {
-            url: `${API_BASE}/stream/${imdbId}/preview.jpg${tokenParam}`,
+            url: `${API_BASE}/stream/${encodeURIComponent(imdbId)}/preview.jpg${tokenParam}`,
             number: data.number,
             width: data.width,
             height: data.height,
@@ -133,9 +133,15 @@ export function ArtPlayerWrapper({
       callbacksRef.current.onTimeUpdate?.(art.currentTime, art.duration)
     }
     const handleEnded = () => callbacksRef.current.onEnded?.()
-    const handleError = (error: Error) => {
-      const msg = error ? `视频错误：${error.message}` : "视频加载失败"
-      callbacksRef.current.onError?.(msg)
+    const handleError = (event: unknown) => {
+      const mediaError = art.video?.error
+      if (mediaError) {
+        const msg = `视频错误 code ${mediaError.code}：${mediaError.message || "无法加载视频流"}`
+        callbacksRef.current.onError?.(msg)
+        return
+      }
+      const errMsg = event instanceof Error && event.message ? event.message : "视频加载失败"
+      callbacksRef.current.onError?.(errMsg)
     }
 
     art.on("video:timeupdate", handleTimeUpdate)

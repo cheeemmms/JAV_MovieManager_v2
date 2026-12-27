@@ -50,7 +50,7 @@ public class ToolboxJavspController(
     [HttpPost("preview")]
     public ActionResult<JavspPreviewResponse> Preview([FromBody] JavspPreviewRequest request)
     {
-        var directory = (request.Directory ?? "").Trim();
+        var directory = FileScannerService.NormalizeDirectoryPath(request.Directory);
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
             return BadRequest(new { error = "目录不存在。" });
 
@@ -65,7 +65,7 @@ public class ToolboxJavspController(
     [HttpPost("run")]
     public async Task<ActionResult> Run([FromBody] JavspRunRequest request)
     {
-        var directory = (request.Directory ?? "").Trim();
+        var directory = FileScannerService.NormalizeDirectoryPath(request.Directory);
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
             return BadRequest(new { error = "目录不存在，请检查路径。" });
         if (_service.IsRunning)

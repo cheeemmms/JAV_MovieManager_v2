@@ -50,6 +50,7 @@ export function MovieHeroSection({
           <img
             src={fanartUrl}
             alt=""
+            onError={(e) => { e.currentTarget.style.display = "none" }}
             className="w-full h-full object-cover opacity-30 blur-[40px] saturate-[1.2]"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/80 to-background" />

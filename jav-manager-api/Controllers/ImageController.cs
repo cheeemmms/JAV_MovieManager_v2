@@ -13,6 +13,7 @@ public class ImageController(
     PreviewThumbnailService _previewService,
     SettingsStore _settings) : ControllerBase
 {
+    private static readonly string[] ActorImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
 
     [HttpGet("poster/{imdbId}")]
     public async Task<IActionResult> GetPoster(string imdbId)
@@ -32,12 +33,10 @@ public class ImageController(
             return ServeImage(posterPath);
         }
 
-        // 无封面的无 NFO 影片（如 FC2）：懒加载首帧作为封面
+        // 无封面的无 NFO 影片（如 FC2 / 本地视频）：懒加载首帧作为封面
         if (!movie.HasNfo && !string.IsNullOrEmpty(movie.MovieLocation))
         {
-            var firstFile = movie.MovieLocation
-                .Split('|', StringSplitOptions.RemoveEmptyEntries)
-                .FirstOrDefault();
+            var firstFile = ResolveExistingVideoFile(movie);
             if (!string.IsNullOrEmpty(firstFile))
             {
                 var framePath = await _previewService.GetOrCreateFirstFrameAsync(firstFile, imdbId);
@@ -68,72 +67,88 @@ public class ImageController(
         return ServeImage(fanartPath);
     }
 
+    private static string? ResolveExistingVideoFile(Movie movie)
+    {
+        var segments = movie.MovieLocation
+            .Split('|', StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim().Trim('"', '\''))
+            .Where(s => !string.IsNullOrWhiteSpace(s));
+
+        foreach (var seg in segments)
+        {
+            if (System.IO.File.Exists(seg)) return seg;
+            var relocated = FileScannerService.TryRelocatePathAcrossDrives(seg, expectDirectory: false);
+            if (relocated != null) return relocated;
+        }
+        return null;
+    }
+
     private static string? ResolveCompanionImage(Movie movie, string? storedPath, string kind)
     {
-        if (!string.IsNullOrEmpty(storedPath) && System.IO.File.Exists(storedPath))
-            return storedPath;
+        if (!string.IsNullOrEmpty(storedPath))
+        {
+            if (System.IO.File.Exists(storedPath)) return storedPath;
+            var relocatedImg = FileScannerService.TryRelocatePathAcrossDrives(storedPath, expectDirectory: false);
+            if (relocatedImg != null) return relocatedImg;
+        }
 
-        var dir = ResolveMovieDirectory(movie, storedPath);
+        var (dir, videoStem) = ResolveMovieDirectoryAndStem(movie, storedPath);
         if (string.IsNullOrEmpty(dir))
             return null;
 
-        var exactNames = new[]
-        {
-            $"{kind}.jpg",
-            $"{kind}.jpeg",
-            $"{kind}.png",
-            $"{kind}.webp",
-            $"{movie.ImdbId}-{kind}.jpg",
-            $"movie-{kind}.jpg",
-        };
-        foreach (var name in exactNames)
-        {
-            var candidate = Path.Combine(dir, name);
-            if (System.IO.File.Exists(candidate))
-                return candidate;
-        }
-
-        return Directory.EnumerateFiles(dir)
-            .Where(f => ImageExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
-            .FirstOrDefault(f => Path.GetFileName(f).Contains(kind, StringComparison.OrdinalIgnoreCase));
+        return FileScannerService.ResolveCompanionImageInDir(dir, movie.ImdbId, videoStem, videoStem, kind);
     }
 
-    private static string? ResolveMovieDirectory(Movie movie, string? storedPath)
+    private static (string? Dir, string? VideoStem) ResolveMovieDirectoryAndStem(Movie movie, string? storedPath)
     {
-        var firstVideo = movie.MovieLocation
+        var segments = movie.MovieLocation
             .Split('|', StringSplitOptions.RemoveEmptyEntries)
-            .FirstOrDefault();
-        if (!string.IsNullOrEmpty(firstVideo))
+            .Select(s => s.Trim().Trim('"', '\''))
+            .Where(s => !string.IsNullOrWhiteSpace(s));
+
+        foreach (var seg in segments)
         {
-            var videoDir = Path.GetDirectoryName(firstVideo);
+            var videoDir = Path.GetDirectoryName(seg);
             if (!string.IsNullOrEmpty(videoDir) && Directory.Exists(videoDir))
-                return videoDir;
+                return (videoDir, Path.GetFileNameWithoutExtension(seg));
+
+            var relocated = FileScannerService.TryRelocatePathAcrossDrives(seg, expectDirectory: false);
+            if (relocated != null)
+                return (Path.GetDirectoryName(relocated), Path.GetFileNameWithoutExtension(relocated));
         }
 
         if (!string.IsNullOrEmpty(storedPath))
         {
             var imageDir = Path.GetDirectoryName(storedPath);
             if (!string.IsNullOrEmpty(imageDir) && Directory.Exists(imageDir))
-                return imageDir;
+                return (imageDir, null);
         }
-        return null;
+        return (null, null);
     }
-
-    private static readonly string[] ImageExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
 
     [HttpGet("actor/{name}")]
     public async Task<IActionResult> GetActorPhoto(string name)
     {
-        var photoDir = await _settings.GetAsync("ActorPhotoDirectory");
-        if (string.IsNullOrEmpty(photoDir))
+        if (string.IsNullOrWhiteSpace(name) ||
+            name.Contains("..", StringComparison.Ordinal) ||
+            name.Contains('/') ||
+            name.Contains('\\'))
+        {
+            return BadRequest();
+        }
+
+        var photoDir = FileScannerService.NormalizeDirectoryPath(await _settings.GetAsync("ActorPhotoDirectory"));
+        if (string.IsNullOrEmpty(photoDir) || !Directory.Exists(photoDir))
             return NoContent();
 
-        var filePath = Path.Combine(photoDir, $"{name}.jpg");
-        if (!System.IO.File.Exists(filePath))
+        var safeName = Path.GetFileName(name);
+        foreach (var ext in ActorImageExtensions)
         {
-            filePath = Path.Combine(photoDir, $"{name}.png");
+            var candidate = Path.Combine(photoDir, safeName + ext);
+            if (System.IO.File.Exists(candidate))
+                return ServeImage(candidate);
         }
-        return ServeImage(filePath);
+        return NoContent();
     }
 
     private IActionResult ServeImage(string filePath)
@@ -141,7 +156,7 @@ public class ImageController(
         if (!System.IO.File.Exists(filePath))
             return NoContent();
 
-        var ext = Path.GetExtension(filePath).ToLower();
+        var ext = Path.GetExtension(filePath).ToLowerInvariant();
         var contentType = ext switch
         {
             ".jpg" or ".jpeg" => "image/jpeg",

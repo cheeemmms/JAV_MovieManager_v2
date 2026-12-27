@@ -18,10 +18,8 @@ export function MovieCard({ movie, index = 0, onNavigateStart }: MovieCardProps)
   const navigate = useNavigate()
   const isDesktop = useMediaQuery("(min-width: 768px)")
 
-  // 无 NFO 影片虽无 posterFileLocation，但后端会懒加载视频首帧作为封面，故仍需请求
-  const posterUrl = movie.posterFileLocation || !movie.hasNfo
-    ? getMediaUrl(`/image/poster/${movie.imdbId}`)
-    : ""
+  // 始终请求后端海报端点，让 ImageController 的目录回退自愈与无 NFO 首帧懒加载均可生效
+  const posterUrl = getMediaUrl(`/image/poster/${encodeURIComponent(movie.imdbId)}`)
 
   const handleClick = () => {
     onNavigateStart?.()
@@ -52,6 +50,7 @@ export function MovieCard({ movie, index = 0, onNavigateStart }: MovieCardProps)
           <BlurhashImage
             src={posterUrl}
             alt={movie.title}
+            fallbackLabel={movie.title && movie.title !== movie.imdbId ? `${movie.imdbId}\n${movie.title}` : movie.imdbId}
             className="h-full w-full"
             zoomable={false}
           />

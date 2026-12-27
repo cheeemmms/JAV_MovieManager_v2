@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { VirtuosoGrid, type VirtuosoGridHandle } from "react-virtuoso"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { useNavigationType } from "react-router-dom"
+import { Wrench } from "lucide-react"
 import { MovieCard } from "./MovieCard"
+import { Button } from "@/components/ui/button"
+import { useLayout } from "@/components/layout/AppLayout"
 import { useFilterStore } from "@/stores/filterStore"
 import { filterMovies } from "@/services/filterApi"
 import { saveScrollPos, loadScrollPos, clearScrollPos } from "@/lib/scrollRestore"
@@ -21,10 +24,14 @@ function getTopBarHeight(): number {
 
 export function MovieGrid() {
   const gridRef = useRef<VirtuosoGridHandle>(null)
+  const observerRef = useRef<ResizeObserver | null>(null)
   const [containerWidth, setContainerWidth] = useState(0)
   const navigationType = useNavigationType()
+  const { openDiagnostics } = useLayout()
 
   const containerRef = useCallback((node: HTMLDivElement | null) => {
+    observerRef.current?.disconnect()
+    observerRef.current = null
     if (node) {
       setContainerWidth(node.clientWidth)
       const observer = new ResizeObserver((entries) => {
@@ -33,6 +40,14 @@ export function MovieGrid() {
         }
       })
       observer.observe(node)
+      observerRef.current = observer
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      observerRef.current?.disconnect()
+      observerRef.current = null
     }
   }, [])
 
@@ -148,8 +163,12 @@ export function MovieGrid() {
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <p className="text-lg font-medium text-muted-foreground">未找到影片</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            请扫描影片目录或调整筛选条件
+            请扫描影片目录、调整筛选条件，或运行自动检修查找新加视频
           </p>
+          <Button variant="outline" size="sm" className="mt-4 gap-1.5" onClick={openDiagnostics}>
+            <Wrench className="h-4 w-4" />
+            运行自动检修
+          </Button>
         </div>
       ) : (
       <VirtuosoGrid

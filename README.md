@@ -42,8 +42,9 @@ This project was developed with the assistance of **AI coding agents** throughou
 ## ✨ Features
 
 ### 📀 Media Library
-- **NFO scanning** — Import movies from `.nfo` metadata files and sibling poster/fanart images
-- **No-NFO / FC2 support** — Fallback to filename titles and lazily captured first-frame covers; switch between 骑兵（有 NFO）/步兵（无 NFO）libraries from the top bar
+- **NFO scanning** — Import movies from `.nfo` metadata files and sibling poster/fanart images (supports `<num>`/`<uniqueid>`/`<id>`/`<premiered>` and resilient year/runtime parsing)
+- **No-NFO / FC2 / local video support** — Case-insensitive and extended ID recognition (numeric prefixes, underscores, FC2 variants, and uncoded local videos) across `.mp4/.mkv/.avi/.wmv/.mov/.m4v/.ts/.webm/.flv/.mpg/.mpeg/.rmvb`; fallback to filename titles and lazily captured first-frame covers
+- **One-click Auto-Diagnostics & Self-Repair** — Built-in web diagnostics button (top navbar, Settings, empty library, and video player) to detect and repair broken/moved/drive-changed video locations, unindexed newly added videos, quoted paths, mismatched poster/fanart paths, unsynced resume progress, and orphaned metadata, plus scan safety guards against unmounted drives
 - **Virtual-scrolled grid** — Browse large libraries smoothly (react-virtuoso)
 - **Blurhash placeholders** — Blurred loading placeholders for posters
 - **Responsive columns** — 2–6 columns adapting to window width

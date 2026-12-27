@@ -1,5 +1,5 @@
 import { useEffect, Component, useRef } from "react"
-import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom"
+import { BrowserRouter, Routes, Route, useNavigate, useLocation } from "react-router-dom"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { Toaster } from "sonner"
 import { AppLayout } from "@/components/layout/AppLayout"
@@ -68,7 +68,14 @@ function Settings() {
 
 function AuthRedirector() {
   const navigate = useNavigate()
+  const location = useLocation()
   const navigating = useRef(false)
+
+  useEffect(() => {
+    if (location.pathname !== "/login") {
+      navigating.current = false
+    }
+  }, [location.pathname])
 
   useEffect(() => {
     const handler = () => {

@@ -73,6 +73,7 @@ JAV_MovieManager_v2/
 │   │   ├── SettingsController.cs       # KV 设置 + 远程访问管理
 │   │   ├── ImageController.cs          # 海报/背景/演员头像（无 NFO 懒截首帧）
 │   │   ├── DataController.cs           # 数据备份导出/导入（统计观看数据+工具箱配置+整体设置）
+│   │   ├── DiagnosticsController.cs    # 片库自动体检与一键修复（视频路径自愈/新视频入库/封面/环境）
 │   │   ├── AuthController.cs           # Token 认证
 │   │   ├── ToolboxRecruitController.cs # 工具箱：关注名单/新作检查
 │   │   └── ToolboxJavspController.cs   # 工具箱：JavSP 设置/验证/运行/日志
@@ -85,7 +86,8 @@ JAV_MovieManager_v2/
 │   │   ├── ActorAvatarSyncService.cs   # gfriends 头像同步
 │   │   ├── ScrapeService.cs            # 演员信息爬取（minnano-av.com）
 │   │   ├── PreviewThumbnailService.cs  # 雪碧图/VTT/首帧封面
-│   │   ├── StreamService.cs            # 流/字幕/预览包装
+│   │   ├── StreamService.cs            # 流/字幕/预览包装（含视频路径实时自愈与跨盘符重定位）
+│   │   ├── LibraryDiagnosticsService.cs # 片库与环境体检、批量自愈修复与单影片定位修复
 │   │   ├── StatsService.cs
 │   │   ├── SettingsStore.cs            # UserSettings KV 统一读写
 │   │   ├── PasswordHasher.cs           # 密码哈希辅助
@@ -293,6 +295,14 @@ Base URL: `http://localhost:5000/api`（Remote Access 开启为 `https://0.0.0.0
 | POST | `/api/data/import` | 合并导入：播放明细按 `MovieId+StartedAt+Duration+Percentage` 去重且仅导入影片仍在库的记录（不在库仅导入片单快照，显示为已删除）；`WatchedMovies` 按 `ImdbId` upsert；`FollowedStars` 按 `JavbusId` 去重合并；设置覆盖同名键；JavSP 设置/上次检查日期覆盖恢复。返回各类计数 `BackupImportResult` |
 
 前端设置页「数据备份」卡片（`DataBackupCard`）提供 JSON 导出下载、选择文件校验、确认弹窗与导入结果提示；导入后刷新查询并重置设置表单。
+
+### 4.6.1 自动检修与自愈 `/api/diagnostics`
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/diagnostics/check` | 只读全面体检：目录/引号/盘符变动、失效视频路径及可寻回映射、未入库新视频、未同步 NFO、可自愈封面、续播进度失配、孤儿元数据与运行环境（SQLite/FFmpeg/Python/JavSP） |
+| POST | `/api/diagnostics/repair` | 一键自动排查并修复：清理目录噪声/自动切换盘符、重定位失效视频路径、导入未入库新视频、补全 NFO 元数据、自愈封面路径、恢复续播进度与清理孤儿元数据；永久失联影片记录默认保留（安全模式），需显式勾选且全目录正常挂载才清理 |
+| POST | `/api/diagnostics/repair/{imdbId}` | 单部影片即时检修定位：用于播放器或详情页打开文件夹报错时一键找回视频并刷新 |
 
 ### 4.7 Remote Access 安全模型
 

@@ -15,8 +15,9 @@ builder.Host.UseSerilog((context, services, configuration) =>
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+var rawConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? "Data Source=Data/jav-manager.db";
+var connectionString = ResolveSqliteConnectionString(rawConnectionString, builder.Environment.ContentRootPath);
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(connectionString));
 
@@ -35,6 +36,7 @@ builder.Services.AddScoped<ActorAvatarSyncService>();
 builder.Services.AddScoped<StatsService>();
 builder.Services.AddScoped<WatchedMovieService>();
 builder.Services.AddScoped<StreamService>();
+builder.Services.AddScoped<LibraryDiagnosticsService>();
 
 var corsOrigins = builder.Configuration.GetSection("ApiSettings:CorsOrigins").Get<string[]>()
     ?? new[] { "http://localhost:5173", "http://localhost:5000" };
@@ -68,7 +70,10 @@ if (remoteEnabled)
 
     if (useHttps)
     {
-        var certPath = remoteAccessConfig.GetValue<string>("CertificatePath") ?? "Certs/cert.pfx";
+        var rawCertPath = remoteAccessConfig.GetValue<string>("CertificatePath") ?? "Certs/cert.pfx";
+        var certPath = Path.IsPathRooted(rawCertPath)
+            ? rawCertPath
+            : Path.Combine(builder.Environment.ContentRootPath, rawCertPath);
         var certPassword = remoteAccessConfig.GetValue<string>("CertificatePassword") ?? "";
         CertificateInitializer.EnsureExists(certPath);
         builder.WebHost.ConfigureKestrel(o =>
@@ -149,3 +154,25 @@ app.MapControllers();
 app.MapFallbackToFile("index.html");
 
 app.Run();
+
+static string ResolveSqliteConnectionString(string connectionString, string contentRoot)
+{
+    var parts = connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries);
+    var changed = false;
+    for (var i = 0; i < parts.Length; i++)
+    {
+        var kv = parts[i].Split('=', 2);
+        if (kv.Length == 2 && kv[0].Trim().Equals("Data Source", StringComparison.OrdinalIgnoreCase))
+        {
+            var dataSource = kv[1].Trim();
+            if (!string.IsNullOrEmpty(dataSource) &&
+                !dataSource.Equals(":memory:", StringComparison.OrdinalIgnoreCase) &&
+                !Path.IsPathRooted(dataSource))
+            {
+                parts[i] = $"Data Source={Path.Combine(contentRoot, dataSource)}";
+                changed = true;
+            }
+        }
+    }
+    return changed ? string.Join(';', parts) : connectionString;
+}

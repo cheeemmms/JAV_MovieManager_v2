@@ -14,7 +14,7 @@ public static class FfmpegRunner
         var args = $"{hwAccel}-y -i \"{inputPath}\" -vf \"{vfFilter}\" -q:v 5 -an -progress pipe:1 -nostats \"{outputPath}\"";
         var msRegex = new Regex(@"^out_time_ms=(\d+)", RegexOptions.Compiled);
 
-        var process = new Process
+        using var process = new Process
         {
             StartInfo = new ProcessStartInfo
             {
@@ -44,6 +44,10 @@ public static class FfmpegRunner
                 }
             }
         }
+        else
+        {
+            _ = await process.StandardOutput.ReadToEndAsync();
+        }
 
         await process.WaitForExitAsync();
         var stderr = await stderrTask;
@@ -68,7 +72,7 @@ public static class FfmpegRunner
 
         try
         {
-            var process = new Process
+            using var process = new Process
             {
                 StartInfo = new ProcessStartInfo
                 {
@@ -76,7 +80,6 @@ public static class FfmpegRunner
                     Arguments = args,
                     UseShellExecute = false,
                     CreateNoWindow = true,
-                    RedirectStandardOutput = true,
                     RedirectStandardError = true,
                 }
             };
@@ -112,7 +115,7 @@ public static class FfmpegRunner
         var args = $"-v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 \"{filePath}\"";
         try
         {
-            var process = new Process
+            using var process = new Process
             {
                 StartInfo = new ProcessStartInfo
                 {
@@ -139,9 +142,20 @@ public static class FfmpegRunner
 
     public static string? FindFfmpeg()
     {
+        var appLocalPaths = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "ffmpeg.exe"),
+            Path.Combine(AppContext.BaseDirectory, "ffmpeg", "bin", "ffmpeg.exe"),
+            Path.Combine(AppContext.BaseDirectory, "ffmpeg", "ffmpeg.exe"),
+        };
+        foreach (var p in appLocalPaths)
+            if (File.Exists(p)) return p;
+
         var pathEnv = Environment.GetEnvironmentVariable("PATH") ?? "";
-        var fromPath = pathEnv.Split(Path.PathSeparator)
-            .Select(p => Path.Combine(p.Trim(), "ffmpeg.exe"))
+        var fromPath = pathEnv.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Select(p => p.Trim().Trim('"'))
+            .Where(p => !string.IsNullOrEmpty(p))
+            .Select(p => Path.Combine(p, "ffmpeg.exe"))
             .FirstOrDefault(File.Exists);
         if (fromPath != null) return fromPath;
 

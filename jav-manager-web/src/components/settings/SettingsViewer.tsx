@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react"
 import { FormProvider, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { AlertTriangle, Key, Loader2, RefreshCw } from "lucide-react"
+import { AlertTriangle, Key, Loader2, RefreshCw, Wrench } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useLayout } from "@/components/layout/AppLayout"
 import { useSettings } from "@/services/settingsService"
 import { DataBackupCard } from "./DataBackupCard"
 import { MovieLibraryCard } from "./MovieLibraryCard"
@@ -11,6 +12,7 @@ import { RemoteAccessPanel } from "./RemoteAccessPanel"
 import { defaultSettings, settingsSchema, settingsToForm, type SettingsForm } from "./settingsSchema"
 
 export function SettingsViewer() {
+  const { openDiagnostics } = useLayout()
   const { data: settings, isLoading, isError, error, refetch } = useSettings()
   const [loadingTimedOut, setLoadingTimedOut] = useState(false)
   const loadingStartRef = useRef(0)
@@ -33,11 +35,12 @@ export function SettingsViewer() {
   }, [isLoading])
 
   useEffect(() => {
-    if (settings && !hasInitRef.current) {
+    if (!settings) return
+    if (!hasInitRef.current || !form.formState.isDirty) {
       hasInitRef.current = true
       reset(settingsToForm(settings))
     }
-  }, [settings, reset])
+  }, [settings, reset, form.formState.isDirty])
 
   if (isLoading && !loadingTimedOut) {
     return (
@@ -96,6 +99,24 @@ export function SettingsViewer() {
           </div>
 
           <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Wrench className="h-5 w-5" />
+                  自动检修与修复
+                </CardTitle>
+                <CardDescription>一键排查视频路径失效、新加视频漏扫与封面缺失</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-xs text-muted-foreground">
+                  遇到网页打不开视频、提示找不到文件位置，或新放进文件夹的视频没有显示时，点击下方按钮即可自动定位并修复。
+                </p>
+                <Button type="button" variant="default" className="w-full gap-2" onClick={openDiagnostics}>
+                  <Wrench className="h-4 w-4" />
+                  打开自动检修向导
+                </Button>
+              </CardContent>
+            </Card>
             <DataBackupCard />
             <Card>
               <CardHeader>

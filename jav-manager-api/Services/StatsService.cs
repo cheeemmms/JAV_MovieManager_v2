@@ -53,27 +53,33 @@ public class StatsService(AppDbContext _context)
             .ToListAsync();
 
         var thirtyDaysAgo = DateTime.Now.AddDays(-30).ToString("yyyy-MM-dd");
-        var trend = (await _context.PlaybackHistories
-            .Where(ph => ph.StartedAt.CompareTo(thirtyDaysAgo) >= 0)
-            .ToListAsync())
-            .GroupBy(ph => ph.StartedAt[..10])
+        var oneYearAgo = DateTime.Now.AddYears(-1).ToString("yyyy-MM-dd");
+
+        var recentYearHistories = await _context.PlaybackHistories
+            .AsNoTracking()
+            .Where(ph => ph.StartedAt.CompareTo(oneYearAgo) >= 0)
+            .Select(ph => ph.StartedAt)
+            .ToListAsync();
+
+        var validYearDates = recentYearHistories
+            .Where(s => !string.IsNullOrEmpty(s) && s.Length >= 10 && int.TryParse(s[..4], out _))
+            .ToList();
+
+        var trend = validYearDates
+            .Where(s => string.CompareOrdinal(s, thirtyDaysAgo) >= 0)
+            .GroupBy(s => s[..10])
             .Select(g => new TrendItem { Date = g.Key, Count = g.Count() })
             .OrderBy(t => t.Date)
             .ToList();
 
-        var oneYearAgo = DateTime.Now.AddYears(-1).ToString("yyyy-MM-dd");
-        var heatmap = (await _context.PlaybackHistories
-            .Where(ph => ph.StartedAt.CompareTo(oneYearAgo) >= 0)
-            .ToListAsync())
-            .GroupBy(ph => new { Year = int.Parse(ph.StartedAt[..4]), Month = ph.StartedAt[5..7] })
+        var heatmap = validYearDates
+            .GroupBy(s => new { Year = int.Parse(s[..4]), Month = s[5..7] })
             .Select(g => new HeatmapItem { Year = g.Key.Year, Month = g.Key.Month, Count = g.Count() })
             .OrderBy(h => h.Year).ThenBy(h => h.Month)
             .ToList();
 
-        var dailyPlays = (await _context.PlaybackHistories
-            .Where(ph => ph.StartedAt.CompareTo(oneYearAgo) >= 0)
-            .ToListAsync())
-            .GroupBy(ph => ph.StartedAt[..10])
+        var dailyPlays = validYearDates
+            .GroupBy(s => s[..10])
             .Select(g => new DailyPlayItem { Date = g.Key, Count = g.Count() })
             .OrderBy(d => d.Date)
             .ToList();

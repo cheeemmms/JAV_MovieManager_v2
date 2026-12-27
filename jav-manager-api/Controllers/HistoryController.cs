@@ -30,7 +30,8 @@ public class HistoryController(AppDbContext _context, WatchedMovieService _watch
         if (movie != null)
         {
             movie.PlayedCount++;
-            movie.Progress = request.Percentage;
+            if (request.Percentage > 0)
+                movie.Progress = Math.Clamp(request.Percentage, 0, 100);
             movie.LastPlayedAt = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss");
             await _context.SaveChangesAsync();
 
@@ -51,9 +52,19 @@ public class HistoryController(AppDbContext _context, WatchedMovieService _watch
         var deltaSec = request.Duration - history.Duration;
 
         var now = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss");
+        var clampedPct = Math.Clamp(request.Percentage, 0, 100);
         history.EndedAt = now;
-        history.Duration = request.Duration;
-        history.Percentage = request.Percentage;
+        history.Duration = Math.Max(history.Duration, request.Duration);
+        history.Percentage = clampedPct;
+
+        var movie = await _context.Movies.FirstOrDefaultAsync(m => m.ImdbId == history.MovieId);
+        if (movie != null)
+        {
+            if (clampedPct > 0)
+                movie.Progress = clampedPct;
+            movie.LastPlayedAt = now;
+        }
+
         await _context.SaveChangesAsync();
 
         await _watchedMovieService.AddWatchDurationAsync(history.MovieId, deltaSec);

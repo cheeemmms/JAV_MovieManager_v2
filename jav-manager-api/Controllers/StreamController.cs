@@ -5,23 +5,28 @@ namespace jav_manager_api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class StreamController(StreamService _streamService) : ControllerBase
+public class StreamController(
+    StreamService _streamService,
+    PreviewThumbnailService _previewService) : ControllerBase
 {
-
     [HttpGet("{imdbId}")]
-    public IActionResult GetStream(string imdbId)
+    public async Task<IActionResult> GetStream(string imdbId)
     {
-        var filePath = _streamService.GetMovieFilePath(imdbId);
-        if (filePath == null) return NotFound();
+        var (filePath, _) = await _streamService.ResolveAndHealVideoPathAsync(imdbId);
+        if (filePath == null)
+            return NotFound(new { error = "找不到视频文件，可能已被移动或盘符已变更", code = "VIDEO_NOT_FOUND" });
 
         var contentType = Path.GetExtension(filePath).ToLowerInvariant() switch
         {
             ".mkv" => "video/x-matroska",
             ".avi" => "video/x-msvideo",
             ".mov" => "video/quicktime",
+            ".m4v" => "video/mp4",
             ".wmv" => "video/x-ms-wmv",
             ".ts" => "video/mp2t",
             ".webm" => "video/webm",
+            ".flv" => "video/x-flv",
+            ".mpg" or ".mpeg" => "video/mpeg",
             _ => "video/mp4",
         };
 
@@ -36,7 +41,8 @@ public class StreamController(StreamService _streamService) : ControllerBase
     public async Task<ActionResult> GetStreamInfo(string imdbId)
     {
         var info = await _streamService.GetStreamInfoAsync(imdbId);
-        if (info == null) return NotFound();
+        if (info == null)
+            return NotFound(new { error = "找不到视频文件，可能已被移动或盘符已变更", code = "VIDEO_NOT_FOUND" });
         return Ok(info);
     }
 
@@ -54,11 +60,18 @@ public class StreamController(StreamService _streamService) : ControllerBase
     [HttpGet("{imdbId}/preview.vtt")]
     public async Task<IActionResult> GetPreviewVtt(string imdbId)
     {
-        var vttPath = _streamService.GetPreviewVttPath(imdbId);
+        var (filePath, _) = await _streamService.ResolveAndHealVideoPathAsync(imdbId);
+        if (filePath == null) return NoContent();
+
+        var vttPath = _previewService.GetPreviewVttPath(filePath, imdbId);
         if (vttPath == null)
         {
             if (await _streamService.IsPreviewGenerationEnabledAsync())
-                _ = _streamService.GeneratePreviewAsync(imdbId);
+            {
+                // 提前拿到文件路径后交给单例 PreviewThumbnailService 后台生成，避免访问已释放的 Scoped DbContext
+                var capturedPath = filePath;
+                _ = Task.Run(() => _previewService.GeneratePreviewAsync(capturedPath, imdbId));
+            }
             return NoContent();
         }
         var content = await System.IO.File.ReadAllTextAsync(vttPath);

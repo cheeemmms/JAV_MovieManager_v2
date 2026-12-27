@@ -4,6 +4,8 @@ import { toast } from "sonner"
 import type Artplayer from "artplayer"
 import type { Movie } from "@/types/movie"
 import { useToggleFavorite } from "@/services/movieService"
+import { useRepairSingleMovie } from "@/services/diagnosticsService"
+import { fetchJson } from "@/services/api"
 import { usePlayerStore } from "@/stores/playerStore"
 import { usePlaybackRecording } from "@/hooks/usePlaybackRecording"
 import { isIOS } from "@/lib/utils"
@@ -11,6 +13,7 @@ import { isIOS } from "@/lib/utils"
 export function useMoviePlayback(imdbId: string | undefined, movie: Movie | undefined) {
   const navigate = useNavigate()
   const toggleFavorite = useToggleFavorite()
+  const repairMovie = useRepairSingleMovie()
   const setCurrent = usePlayerStore((s) => s.setCurrent)
   const art = useRef<Artplayer | null>(null)
   const nativeVideoRef = useRef<HTMLVideoElement | null>(null)
@@ -19,9 +22,14 @@ export function useMoviePlayback(imdbId: string | undefined, movie: Movie | unde
   const [dismissedFor, setDismissedFor] = useState<string | null>(null)
   const [hevcWarning, setHevcWarning] = useState(false)
   const [videoError, setVideoError] = useState("")
+  const [videoMissing, setVideoMissing] = useState(false)
+  const [streamReloadKey, setStreamReloadKey] = useState(0)
   const progressRef = useRef(0)
   const hasCheckedHevcRef = useRef(false)
-  const { startRecording, endRecording } = usePlaybackRecording(imdbId ?? "")
+  const { startRecording, endRecording } = usePlaybackRecording(
+    imdbId ?? "",
+    () => progressRef.current
+  )
 
   useEffect(() => {
     if (imdbId) setCurrent(imdbId)
@@ -41,16 +49,47 @@ export function useMoviePlayback(imdbId: string | undefined, movie: Movie | unde
   }, [])
 
   const handleVideoError = useCallback((error: string) => {
-    if (error.includes("code 4") || error.includes("EXTERNAL_RENDERER") || error.includes("SRC_NOT_SUPPORTED")) {
-      setVideoError("该视频为 H.265/HEVC 编码，移动端浏览器通常不支持。请在电脑端播放，或改用支持 HEVC 的播放器。")
-    } else {
-      setVideoError(error)
+    // 先探测 /stream/{imdbId}/info，精确区分“视频文件不存在/路径失效(404)”与“H.265/HEVC 编码不支持”
+    if (imdbId) {
+      fetchJson<{ filePath: string }>(`/stream/${encodeURIComponent(imdbId)}/info`)
+        .then(() => {
+          setVideoMissing(false)
+          if (error.includes("code 4") || error.includes("错误码 4") || error.includes("EXTERNAL_RENDERER") || error.includes("SRC_NOT_SUPPORTED")) {
+            setVideoError("视频文件存在，但当前浏览器不支持其编码格式（可能为 H.265/HEVC）。请更换支持 HEVC 的浏览器或在桌面端播放。")
+          } else {
+            setVideoError(error)
+          }
+        })
+        .catch(() => {
+          setVideoMissing(true)
+          setVideoError("找不到视频文件位置（可能已被移动、重命名或更换盘符），请点击下方「一键自动检修」重新定位。")
+        })
+      return
     }
-  }, [])
+    setVideoError(error)
+  }, [imdbId])
+
+  const handleRepairVideo = useCallback(async () => {
+    if (!imdbId) return
+    try {
+      const res = await repairMovie.mutateAsync(imdbId)
+      if (res.fixed) {
+        setVideoMissing(false)
+        setVideoError("")
+        setStreamReloadKey((k) => k + 1)
+        toast.success(res.message)
+      } else {
+        toast.warning(res.message)
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "自动检修失败")
+    }
+  }, [imdbId, repairMovie])
 
   const handleReady = useCallback((player: Artplayer) => {
     art.current = player
     setVideoError("")
+    setVideoMissing(false)
     checkHEVCSupport()
     startRecording()
   }, [checkHEVCSupport, startRecording])
@@ -82,6 +121,7 @@ export function useMoviePlayback(imdbId: string | undefined, movie: Movie | unde
     if (!hasStartedRecordingRef.current) {
       hasStartedRecordingRef.current = true
       setVideoError("")
+      setVideoMissing(false)
       startRecording()
     }
   }, [startRecording])
@@ -149,8 +189,12 @@ export function useMoviePlayback(imdbId: string | undefined, movie: Movie | unde
     showResumePrompt,
     hevcWarning,
     videoError,
+    videoMissing,
+    repairingVideo: repairMovie.isPending,
+    streamReloadKey,
     setVideoError,
     handleVideoError,
+    handleRepairVideo,
     handleReady,
     handleResume,
     handleStartFromBeginning,

@@ -1,6 +1,6 @@
 import { useParams } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
-import { ArrowLeft, Heart, AlertTriangle } from "lucide-react"
+import { ArrowLeft, Heart, AlertTriangle, Wrench, Loader2 } from "lucide-react"
 import { ArtPlayerWrapper } from "./ArtPlayerWrapper"
 import { NativeVideoPlayer } from "./NativeVideoPlayer"
 import { MovieCard } from "@/components/movies/MovieCard"
@@ -19,8 +19,12 @@ export function VideoPlayer() {
     showResumePrompt,
     hevcWarning,
     videoError,
+    videoMissing,
+    repairingVideo,
+    streamReloadKey,
     setVideoError,
     handleVideoError,
+    handleRepairVideo,
     handleReady,
     handleResume,
     handleStartFromBeginning,
@@ -35,11 +39,12 @@ export function VideoPlayer() {
   const { data: sameActorMovies } = useSameActorMovies(primaryActor, imdbId)
   usePreviewGeneration(imdbId)
 
-  const streamUrl = getMediaUrl(`/stream/${imdbId}`)
-  const subtitleUrl = getMediaUrl(`/stream/${imdbId}/subtitle`)
-  const posterUrl = movie?.posterFileLocation
-    ? getMediaUrl(`/image/poster/${imdbId}`)
-    : ""
+  const encodedId = encodeURIComponent(imdbId ?? "")
+  const streamUrl = getMediaUrl(
+    streamReloadKey > 0 ? `/stream/${encodedId}?r=${streamReloadKey}` : `/stream/${encodedId}`
+  )
+  const subtitleUrl = getMediaUrl(`/stream/${encodedId}/subtitle`)
+  const posterUrl = imdbId ? getMediaUrl(`/image/poster/${encodedId}`) : ""
 
   if (isLoading) {
     return (
@@ -146,17 +151,67 @@ export function VideoPlayer() {
         </AnimatePresence>
 
         <AnimatePresence>
-          {videoError && (
+          {videoError && videoMissing && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 z-[120] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+            >
+              <div className="w-full max-w-md rounded-2xl border border-destructive/40 bg-card/95 p-6 text-card-foreground shadow-2xl space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="rounded-full bg-destructive/15 p-2 text-destructive shrink-0">
+                    <AlertTriangle className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-base font-semibold">找不到视频文件位置</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">{videoError}</p>
+                  </div>
+                </div>
+                {movie.movieLocation && (
+                  <div className="rounded-lg bg-muted/60 px-3 py-2 font-mono text-[11px] text-muted-foreground break-all">
+                    记录路径：{movie.movieLocation}
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setVideoError("")}
+                    className="rounded-full border px-4 py-2 text-xs font-medium hover:bg-accent transition-colors"
+                  >
+                    忽略
+                  </button>
+                  <button
+                    type="button"
+                    disabled={repairingVideo}
+                    onClick={() => void handleRepairVideo()}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition-colors"
+                  >
+                    {repairingVideo ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Wrench className="h-3.5 w-3.5" />
+                    )}
+                    {repairingVideo ? "正在定位并修复..." : "一键自动检修并定位视频"}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {videoError && !videoMissing && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 20 }}
-              className="absolute bottom-4 left-4 right-4 z-30"
+              className="absolute bottom-16 left-4 right-4 z-[120]"
             >
-              <div className="flex items-center gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-2 text-sm text-red-200 backdrop-blur max-w-md">
+              <div className="flex items-center gap-2 rounded-lg border border-destructive/50 bg-black/85 px-4 py-2.5 text-sm text-red-200 backdrop-blur max-w-lg shadow-xl">
                 <AlertTriangle className="h-4 w-4 text-destructive shrink-0" />
-                <span className="break-all">{videoError}</span>
-                <button onClick={() => setVideoError("")} className="ml-2 text-red-300 hover:text-red-100 shrink-0">忽略</button>
+                <span className="break-all flex-1">{videoError}</span>
+                <button onClick={() => setVideoError("")} className="ml-2 text-xs text-red-300 hover:text-red-100 shrink-0">忽略</button>
               </div>
             </motion.div>
           )}

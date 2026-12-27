@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { useMovie, useToggleFavorite, useOpenFolder, useDeleteMovie } from "@/services/movieService"
+import { useRepairSingleMovie } from "@/services/diagnosticsService"
 import { useFilterStore } from "@/stores/filterStore"
 import { getMediaUrl } from "@/services/api"
 import { MovieHeroSection } from "./MovieHeroSection"
@@ -24,14 +25,15 @@ export function MovieDetail() {
   const toggleFavorite = useToggleFavorite()
   const openFolder = useOpenFolder()
   const deleteMovie = useDeleteMovie()
+  const repairMovie = useRepairSingleMovie()
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
-  // 无 NFO 影片虽无 posterFileLocation，但后端会懒加载视频首帧作为封面，故仍需请求
-  const posterUrl = movie && (movie.posterFileLocation || !movie.hasNfo)
-    ? getMediaUrl(`/image/poster/${movie.imdbId}`)
+  // 始终通过后端图片端点加载，确保封面/背景图在数据库路径为空或失效时可触发后端自愈
+  const posterUrl = movie
+    ? getMediaUrl(`/image/poster/${encodeURIComponent(movie.imdbId)}`)
     : ""
-  const fanartUrl = movie?.fanArtLocation
-    ? getMediaUrl(`/image/fanart/${movie.imdbId}`)
+  const fanartUrl = movie
+    ? getMediaUrl(`/image/fanart/${encodeURIComponent(movie.imdbId)}`)
     : ""
 
   const handlePlay = () => {
@@ -62,7 +64,30 @@ export function MovieDetail() {
   }
 
   const handleOpenFolder = () => {
-    if (imdbId) openFolder.mutate(imdbId)
+    if (!imdbId) return
+    openFolder.mutate(imdbId, {
+      onError: (err) => {
+        const msg = err instanceof Error ? err.message : "打开文件夹失败"
+        toast.error(msg, {
+          action: {
+            label: "自动检修定位",
+            onClick: () => {
+              repairMovie.mutate(imdbId, {
+                onSuccess: (res) => {
+                  if (res.fixed) {
+                    toast.success(res.message)
+                    openFolder.mutate(imdbId)
+                  } else {
+                    toast.warning(res.message)
+                  }
+                },
+                onError: () => toast.error("自动检修失败"),
+              })
+            },
+          },
+        })
+      },
+    })
   }
 
   const handleDeleteMovie = () => {
