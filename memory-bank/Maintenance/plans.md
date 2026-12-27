@@ -141,6 +141,13 @@ HTTPS:5000（页面 + API）+ HTTP:5001（媒体）。`Program.cs` 按 `RemoteAc
 
 - `WatchedMovie` 无外键；播放开始 upsert 并计数，进度上报按时长差值累加；删库保留快照。
 
+### 影片删除（回收站）
+
+- `DELETE /api/movies/{imdbId}` → `MovieService.DeleteMovieAsync`：收集 `MovieLocation` 以 `|` 分隔的全部视频、DB 记录的 poster/fanart、同目录 `{番号}`/`{视频同名}` NFO 与同名字幕、`{番号}-poster/fanart.jpg`、`{视频同名}-poster/fanart.jpg`、`.preview/{番号}-*`；仅在目录内无其他视频时才纳入通用 poster/fanart/`*poster*`/`*fanart*` 图片和顶部 NFO，避免误删共享目录其他影片/无关文件。
+- 文件通过内置 `Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(..., RecycleOption.SendToRecycleBin)` 移入 Windows 回收站；仅允许 `DriveType.Fixed`，否则返回 409 且不执行删除；任一文件失败返回 409 并保留 DB 记录。
+- 全部文件成功后再删除 Movie（级联 PlaybackHistory，保留 WatchedMovie）并复用孤儿 Actor/Genre/Tag 清理；随后仅移除变空的 `.preview` 和影片自身目录，不递归删除上层/共享目录。
+- 前端详情页删除按钮需确认弹窗；成功后 toast、刷新查询并返回上一页，失败 toast 展示后端 `error` 且不改动当前影片。
+
 ### 启动期幂等 Schema 补丁
 
 `DatabaseInitializer.Initialize(db)` 在 `EnsureCreated()` 后执行：
@@ -163,3 +170,4 @@ HTTPS:5000（页面 + API）+ HTTP:5001（媒体）。`Program.cs` 按 `RemoteAc
 | 2026-05-25 | 从原 plans.md（1135行）精简为规范模板（~120行），历史阶段方案归档至 changelog.md |
 | 2026-12-19 | 同步当前代码：更新前端/架构/模式约定，补充 JavSP 桥接、无 NFO 影片、观影片单、幂等 schema 补丁 |
 | 2026-12-19 | 同步重构与工具箱：内部 Python 引擎 JSONL 协议、NewMovie/JavSP 工具箱 API、目录语义、自动落盘入库、poster 裁剪、组件拆分模式 |
+| 2026-12-27 | 同步 Issue #6：收藏筛选一键开关与详情页回收站删除模式（关联文件/共享目录安全/失败保留 DB） |

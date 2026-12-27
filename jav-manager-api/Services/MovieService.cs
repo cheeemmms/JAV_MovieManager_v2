@@ -1,12 +1,17 @@
 using jav_manager_api.Data;
 using jav_manager_api.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualBasic.FileIO;
 using Serilog;
 
 namespace jav_manager_api.Services;
 
+public sealed record DeleteMovieResult(bool Found, bool Success, string? Error, List<string> RecycledFiles);
+
 public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
 {
+    private static readonly string[] MovieVideoExtensions = [".avi", ".mp4", ".wmv", ".mkv"];
+    private static readonly string[] CompanionExtensions = [".nfo", ".srt", ".ass", ".vtt"];
 
     public async Task InsertMoviesAsync(List<Movie> scannedMovies, bool scrapeActorInfo = false, bool forceUpdate = false)
     {
@@ -78,6 +83,239 @@ public class MovieService(AppDbContext _context, ScrapeService _scrapeService)
         await CleanupOrphanedEntitiesAsync();
 
         return moviesToRemove.Select(m => m.ImdbId).ToList();
+    }
+
+    public async Task<DeleteMovieResult> DeleteMovieAsync(string imdbId)
+    {
+        var movie = await _context.Movies.FirstOrDefaultAsync(m => m.ImdbId == imdbId);
+        if (movie == null)
+            return new DeleteMovieResult(false, false, null, []);
+
+        HashSet<string> filesToDelete;
+        List<string> videoDirectories;
+        try
+        {
+            filesToDelete = CollectMovieFiles(movie);
+            videoDirectories = GetVideoDirectories(movie);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Failed to collect files for movie deletion: {ImdbId}", imdbId);
+            return new DeleteMovieResult(true, false, $"收集待删除文件失败：{ex.Message}", []);
+        }
+
+        foreach (var file in filesToDelete)
+        {
+            if (!IsFixedDrive(file, out var driveError))
+                return new DeleteMovieResult(true, false, driveError, []);
+        }
+
+        var recycledFiles = new List<string>();
+        var failures = new List<string>();
+        foreach (var file in filesToDelete)
+        {
+            try
+            {
+                FileSystem.DeleteFile(
+                    file,
+                    UIOption.OnlyErrorDialogs,
+                    RecycleOption.SendToRecycleBin,
+                    UICancelOption.DoNothing);
+                recycledFiles.Add(file);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Failed to move file to recycle bin: {File}", file);
+                failures.Add($"{Path.GetFileName(file)}（{ex.Message}）");
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            return new DeleteMovieResult(
+                true,
+                false,
+                $"部分文件移入回收站失败，已保留片库记录：{string.Join("；", failures)}",
+                recycledFiles);
+        }
+
+        try
+        {
+            _context.Movies.Remove(movie);
+            await _context.SaveChangesAsync();
+            await CleanupOrphanedEntitiesAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Failed to delete movie from database: {ImdbId}", imdbId);
+            return new DeleteMovieResult(
+                true,
+                false,
+                $"文件已移入回收站，但从数据库移除影片记录失败：{ex.Message}",
+                recycledFiles);
+        }
+
+        CleanupEmptyMovieDirectories(videoDirectories);
+        return new DeleteMovieResult(true, true, null, recycledFiles);
+    }
+
+    private static HashSet<string> CollectMovieFiles(Movie movie)
+    {
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var videos = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(movie.MovieLocation))
+        {
+            foreach (var rawPath in movie.MovieLocation.Split('|', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var path = TryGetFullPath(rawPath);
+                if (path == null || !File.Exists(path)) continue;
+                videos.Add(path);
+                files.Add(path);
+            }
+        }
+
+        AddIfExists(files, movie.PosterFileLocation);
+        AddIfExists(files, movie.FanArtLocation);
+
+        var videoDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var video in videos)
+        {
+            var dir = Path.GetDirectoryName(video);
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) continue;
+            videoDirectories.Add(dir);
+
+            var stem = Path.GetFileNameWithoutExtension(video);
+            foreach (var extension in CompanionExtensions)
+                AddIfExists(files, Path.Combine(dir, stem + extension));
+
+            AddIfExists(files, Path.Combine(dir, movie.ImdbId + ".nfo"));
+            AddIfExists(files, Path.Combine(dir, movie.ImdbId + "-poster.jpg"));
+            AddIfExists(files, Path.Combine(dir, movie.ImdbId + "-fanart.jpg"));
+            AddIfExists(files, Path.Combine(dir, stem + "-poster.jpg"));
+            AddIfExists(files, Path.Combine(dir, stem + "-fanart.jpg"));
+
+            var previewDir = Path.Combine(dir, ".preview");
+            if (Directory.Exists(previewDir))
+            {
+                foreach (var previewFile in Directory.EnumerateFiles(previewDir))
+                {
+                    var name = Path.GetFileName(previewFile);
+                    if (name.StartsWith(movie.ImdbId + "-", StringComparison.OrdinalIgnoreCase))
+                        files.Add(Path.GetFullPath(previewFile));
+                }
+            }
+        }
+
+        foreach (var dir in videoDirectories)
+        {
+            var hasOtherVideo = Directory.EnumerateFiles(dir)
+                .Select(Path.GetFullPath)
+                .Any(file => !files.Contains(file) &&
+                    MovieVideoExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase));
+            if (hasOtherVideo) continue;
+
+            AddIfExists(files, Path.Combine(dir, "poster.jpg"));
+            AddIfExists(files, Path.Combine(dir, "fanart.jpg"));
+
+            foreach (var nfo in Directory.EnumerateFiles(dir, "*.nfo"))
+                files.Add(Path.GetFullPath(nfo));
+
+            foreach (var image in Directory.EnumerateFiles(dir, "*.jpg"))
+            {
+                var name = Path.GetFileName(image);
+                if (name.Contains("poster", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("fanart", StringComparison.OrdinalIgnoreCase))
+                    files.Add(Path.GetFullPath(image));
+            }
+        }
+
+        return files;
+    }
+
+    private static List<string> GetVideoDirectories(Movie movie)
+    {
+        var directories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(movie.MovieLocation)) return [];
+
+        foreach (var rawPath in movie.MovieLocation.Split('|', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var path = TryGetFullPath(rawPath);
+            if (path == null || !File.Exists(path)) continue;
+            var dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+                directories.Add(dir);
+        }
+
+        return directories.ToList();
+    }
+
+    private static bool IsFixedDrive(string filePath, out string? error)
+    {
+        try
+        {
+            var root = Path.GetPathRoot(filePath);
+            if (string.IsNullOrEmpty(root))
+            {
+                error = $"无法确定文件所在磁盘，已取消删除：{filePath}";
+                return false;
+            }
+
+            var drive = new DriveInfo(root);
+            if (drive.DriveType != DriveType.Fixed)
+            {
+                error = $"文件所在磁盘（{root}）不支持移入回收站，已取消删除：{filePath}";
+                return false;
+            }
+
+            error = null;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = $"无法检查文件所在磁盘（{filePath}）：{ex.Message}";
+            return false;
+        }
+    }
+
+    private static void CleanupEmptyMovieDirectories(IEnumerable<string> videoDirectories)
+    {
+        foreach (var dir in videoDirectories.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var previewDir = Path.Combine(dir, ".preview");
+                if (Directory.Exists(previewDir) && !Directory.EnumerateFileSystemEntries(previewDir).Any())
+                    Directory.Delete(previewDir, false);
+
+                if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+                    Directory.Delete(dir, false);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Failed to remove empty movie directory: {Directory}", dir);
+            }
+        }
+    }
+
+    private static void AddIfExists(HashSet<string> files, string? path)
+    {
+        var fullPath = TryGetFullPath(path);
+        if (fullPath != null && File.Exists(fullPath))
+            files.Add(fullPath);
+    }
+
+    private static string? TryGetFullPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        try
+        {
+            return Path.GetFullPath(path.Trim());
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private async Task CleanupOrphanedEntitiesAsync()
