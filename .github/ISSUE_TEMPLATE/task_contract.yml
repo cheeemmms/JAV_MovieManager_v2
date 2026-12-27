@@ -1,0 +1,51 @@
+name: 任务契约
+description: 创建供双方 LLM 直接读取的任务契约（PR 必须 Closes 本 Issue）
+title: "task: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        本 Issue 是本次任务的唯一契约来源。双方 Agent 会通过 `gh issue view <编号> --comments` 读取这里的内容；字段请填写完整、具体、可核对。
+        PR 描述中必须包含 `Closes #<本 Issue 编号>`，并复制一份契约摘要到 PR 的「任务契约」区块。
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目标
+      description: 要解决什么问题 / 实现什么行为，一句话说明背景与预期结果。
+      placeholder: 例如：修复筛选页切换类型后条件丢失的问题。
+    validations:
+      required: true
+  - type: input
+    id: allowed_paths
+    attributes:
+      label: 允许修改的目录 / 文件
+      description: 列出本次允许改动的路径（目录或文件）。Agent 不得越界。
+      placeholder: 例如：jav-manager-web/src/features/search/**, jav-manager-web/src/lib/filterRequest.ts
+    validations:
+      required: true
+  - type: input
+    id: forbidden_paths
+    attributes:
+      label: 禁止修改的范围
+      description: 明确不能动的目录/文件（默认禁止：依赖与 lockfile、未列出的公共模块、vendored JavSP、数据库结构）。
+      placeholder: 例如：package.json、package-lock.json、jav-manager-api/Scraper/JavSP/**、memory-bank/
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收标准与验证命令
+      description: 可观察的验收标准（含人工验证步骤）+ 需要运行的命令。
+      placeholder: |
+        - 验收标准：...
+        - 人工验证步骤：...
+        - 验证命令：npm run lint；npm run build；dotnet build
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 补充上下文
+      description: 相关文件、参考 Issue/PR、已知风险、约束等（可选）。
+    validations:
+      required: false

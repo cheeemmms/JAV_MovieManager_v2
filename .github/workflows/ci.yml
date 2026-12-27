@@ -14,6 +14,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  task-contract:
+    name: Task contract
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify PR body links a task contract issue
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if ! printf '%s' "$PR_BODY" | grep -Eiq 'closes[[:space:]]+#[0-9]+'; then
+            echo "::error::PR 描述必须包含 Closes #<Issue编号>，并复制任务契约摘要。"
+            exit 1
+          fi
+          echo "PR 已关联任务契约 Issue。"
+
   frontend:
     name: Frontend (lint + build)
     runs-on: ubuntu-latest
