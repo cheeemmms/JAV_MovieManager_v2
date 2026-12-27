@@ -11,17 +11,51 @@ public class ActorService(AppDbContext _context)
 
     public async Task<List<ActorViewModel>> GetAllAsync()
     {
-        var actors = await _context.Actors.OrderBy(a => a.Name).ToListAsync();
-        return actors.Select(a => MapToViewModel(a)).ToList();
+        return await _context.Actors
+            .OrderBy(a => a.Name)
+            .Select(a => new ActorViewModel
+            {
+                Name = a.Name,
+                DateofBirth = a.DateofBirth,
+                Height = a.Height,
+                Cup = a.Cup,
+                Bust = a.Bust,
+                Waist = a.Waist,
+                Hips = a.Hips,
+                Looks = a.Looks,
+                Body = a.Body,
+                SexAppeal = a.SexAppeal,
+                Overall = a.Overall,
+                LastUpdated = a.LastUpdated,
+                Favorite = a.Favorite,
+                MovieCount = a.MovieActors.Count,
+            })
+            .ToListAsync();
     }
 
     public async Task<List<ActorViewModel>> GetByNameAsync(string searchString)
     {
-        var actors = await _context.Actors
+        return await _context.Actors
             .Where(a => a.Name.Contains(searchString))
             .OrderBy(a => a.Name)
+            .Select(a => new ActorViewModel
+            {
+                Name = a.Name,
+                DateofBirth = a.DateofBirth,
+                Height = a.Height,
+                Cup = a.Cup,
+                Bust = a.Bust,
+                Waist = a.Waist,
+                Hips = a.Hips,
+                Looks = a.Looks,
+                Body = a.Body,
+                SexAppeal = a.SexAppeal,
+                Overall = a.Overall,
+                LastUpdated = a.LastUpdated,
+                Favorite = a.Favorite,
+                MovieCount = a.MovieActors.Count,
+            })
             .ToListAsync();
-        return actors.Select(a => MapToViewModel(a)).ToList();
     }
 
     public async Task<List<string>> GetNamesByRangeAsync(int heightLower, int heightUpper, string cupLower, string cupUpper, int age)
@@ -33,7 +67,7 @@ public class ActorService(AppDbContext _context)
 
         if (heightLower != 140 || heightUpper != 190)
         {
-            query = query.Where(a => a.Height.CompareTo(heightLowerStr) >= 0 && a.Height.CompareTo(heightUpperStr) <= 0);
+            query = query.Where(a => a.Height != string.Empty && a.Height.CompareTo(heightLowerStr) >= 0 && a.Height.CompareTo(heightUpperStr) <= 0);
         }
 
         if (age != 50)
@@ -78,7 +112,9 @@ public class ActorService(AppDbContext _context)
 
     public async Task<ActorViewModel?> GetDetailAsync(string name)
     {
-        var actor = await _context.Actors.FirstOrDefaultAsync(a => a.Name == name);
+        var actor = await _context.Actors
+            .Include(a => a.MovieActors)
+            .FirstOrDefaultAsync(a => a.Name == name);
         return actor == null ? null : MapToViewModel(actor);
     }
 

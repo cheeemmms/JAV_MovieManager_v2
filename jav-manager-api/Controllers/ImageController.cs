@@ -120,20 +120,31 @@ public class ImageController(
     }
 
     private static readonly string[] ImageExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+    private static readonly string[] ActorImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
 
     [HttpGet("actor/{name}")]
     public async Task<IActionResult> GetActorPhoto(string name)
     {
-        var photoDir = await _settings.GetAsync("ActorPhotoDirectory");
-        if (string.IsNullOrEmpty(photoDir))
+        if (string.IsNullOrWhiteSpace(name) ||
+            name.Contains("..", StringComparison.Ordinal) ||
+            name.Contains('/') ||
+            name.Contains('\\'))
+        {
+            return BadRequest();
+        }
+
+        var photoDir = FileScannerService.NormalizeDirectoryPath(await _settings.GetAsync("ActorPhotoDirectory"));
+        if (string.IsNullOrEmpty(photoDir) || !Directory.Exists(photoDir))
             return NoContent();
 
-        var filePath = Path.Combine(photoDir, $"{name}.jpg");
-        if (!System.IO.File.Exists(filePath))
+        var safeName = Path.GetFileName(name);
+        foreach (var ext in ActorImageExtensions)
         {
-            filePath = Path.Combine(photoDir, $"{name}.png");
+            var candidate = Path.Combine(photoDir, safeName + ext);
+            if (System.IO.File.Exists(candidate))
+                return ServeImage(candidate);
         }
-        return ServeImage(filePath);
+        return NoContent();
     }
 
     private IActionResult ServeImage(string filePath)
@@ -141,7 +152,7 @@ public class ImageController(
         if (!System.IO.File.Exists(filePath))
             return NoContent();
 
-        var ext = Path.GetExtension(filePath).ToLower();
+        var ext = Path.GetExtension(filePath).ToLowerInvariant();
         var contentType = ext switch
         {
             ".jpg" or ".jpeg" => "image/jpeg",

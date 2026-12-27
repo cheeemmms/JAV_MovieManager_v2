@@ -106,12 +106,12 @@ public class MovieQueryService(AppDbContext context)
         if (request.HeightFrom.HasValue)
         {
             var heightFromStr = $"{request.HeightFrom}cm";
-            query = query.Where(m => m.MovieActors.Any(ma => ma.Actor.Height.CompareTo(heightFromStr) >= 0));
+            query = query.Where(m => m.MovieActors.Any(ma => ma.Actor.Height != string.Empty && ma.Actor.Height.CompareTo(heightFromStr) >= 0));
         }
         if (request.HeightTo.HasValue)
         {
             var heightToStr = $"{request.HeightTo}cm";
-            query = query.Where(m => m.MovieActors.Any(ma => ma.Actor.Height.CompareTo(heightToStr) <= 0));
+            query = query.Where(m => m.MovieActors.Any(ma => ma.Actor.Height != string.Empty && ma.Actor.Height.CompareTo(heightToStr) <= 0));
         }
 
         if (request.Cups.Count > 0)

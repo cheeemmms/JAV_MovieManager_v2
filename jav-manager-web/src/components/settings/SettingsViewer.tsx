@@ -33,11 +33,12 @@ export function SettingsViewer() {
   }, [isLoading])
 
   useEffect(() => {
-    if (settings && !hasInitRef.current) {
+    if (!settings) return
+    if (!hasInitRef.current || !form.formState.isDirty) {
       hasInitRef.current = true
       reset(settingsToForm(settings))
     }
-  }, [settings, reset])
+  }, [settings, reset, form.formState.isDirty])
 
   if (isLoading && !loadingTimedOut) {
     return (

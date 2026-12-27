@@ -26,12 +26,12 @@ export function MovieDetail() {
   const deleteMovie = useDeleteMovie()
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
-  // 无 NFO 影片虽无 posterFileLocation，但后端会懒加载视频首帧作为封面，故仍需请求
-  const posterUrl = movie && (movie.posterFileLocation || !movie.hasNfo)
-    ? getMediaUrl(`/image/poster/${movie.imdbId}`)
+  // 始终通过后端图片端点加载，确保封面/背景图在数据库路径为空或失效时可触发后端目录回退与首帧懒加载
+  const posterUrl = movie
+    ? getMediaUrl(`/image/poster/${encodeURIComponent(movie.imdbId)}`)
     : ""
-  const fanartUrl = movie?.fanArtLocation
-    ? getMediaUrl(`/image/fanart/${movie.imdbId}`)
+  const fanartUrl = movie
+    ? getMediaUrl(`/image/fanart/${encodeURIComponent(movie.imdbId)}`)
     : ""
 
   const handlePlay = () => {

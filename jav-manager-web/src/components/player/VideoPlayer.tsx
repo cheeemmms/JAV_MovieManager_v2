@@ -35,11 +35,10 @@ export function VideoPlayer() {
   const { data: sameActorMovies } = useSameActorMovies(primaryActor, imdbId)
   usePreviewGeneration(imdbId)
 
-  const streamUrl = getMediaUrl(`/stream/${imdbId}`)
-  const subtitleUrl = getMediaUrl(`/stream/${imdbId}/subtitle`)
-  const posterUrl = movie?.posterFileLocation
-    ? getMediaUrl(`/image/poster/${imdbId}`)
-    : ""
+  const encodedId = encodeURIComponent(imdbId ?? "")
+  const streamUrl = getMediaUrl(`/stream/${encodedId}`)
+  const subtitleUrl = getMediaUrl(`/stream/${encodedId}/subtitle`)
+  const posterUrl = imdbId ? getMediaUrl(`/image/poster/${encodedId}`) : ""
 
   if (isLoading) {
     return (
@@ -151,12 +150,12 @@ export function VideoPlayer() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 20 }}
-              className="absolute bottom-4 left-4 right-4 z-30"
+              className="absolute bottom-16 left-4 right-4 z-[120]"
             >
-              <div className="flex items-center gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-2 text-sm text-red-200 backdrop-blur max-w-md">
+              <div className="flex items-center gap-2 rounded-lg border border-destructive/50 bg-black/85 px-4 py-2.5 text-sm text-red-200 backdrop-blur max-w-lg shadow-xl">
                 <AlertTriangle className="h-4 w-4 text-destructive shrink-0" />
-                <span className="break-all">{videoError}</span>
-                <button onClick={() => setVideoError("")} className="ml-2 text-red-300 hover:text-red-100 shrink-0">忽略</button>
+                <span className="break-all flex-1">{videoError}</span>
+                <button onClick={() => setVideoError("")} className="ml-2 text-xs text-red-300 hover:text-red-100 shrink-0">忽略</button>
               </div>
             </motion.div>
           )}

@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using jav_manager_api.Models.DTOs;
 using jav_manager_api.Services;
 using Microsoft.AspNetCore.Mvc;
+using Serilog;
 
 namespace jav_manager_api.Controllers;
 
@@ -79,12 +80,63 @@ public class MoviesController(
     [HttpPost("scan")]
     public async Task<ActionResult> Scan([FromBody] ScanRequest request)
     {
-        var scanNoMetadata = await _settings.GetBoolAsync("ScanNoMetadataMovies", true);
-        var scanResult = _scannerService.ScanFiles(request.Directory, request.DateRange, scanNoMetadata);
-        await _movieService.InsertMoviesAsync(scanResult.Movies, request.ScrapeActorInfo, request.ForceUpdate);
-        await _movieService.DeleteNonExistentMoviesAsync(scanResult.AllImdbIds);
+        var rawDir = string.IsNullOrWhiteSpace(request.Directory)
+            ? (await _settings.GetAsync("MovieDirectory") ?? string.Empty)
+            : request.Directory;
 
-        return Ok(new { scanned = scanResult.Movies.Count, total = await _query.GetCountAsync() });
+        var dirs = FileScannerService.SplitDirectories(rawDir);
+        if (dirs.Count == 0)
+            return BadRequest(new { error = "请先填写有效的影片目录路径。" });
+
+        var normalizedDir = string.Join("|", dirs);
+        var scanNoMetadata = request.ScanNoMetadataMovies
+            ?? await _settings.GetBoolAsync("ScanNoMetadataMovies", true);
+
+        var scanResult = _scannerService.ScanFiles(normalizedDir, request.DateRange, scanNoMetadata);
+        if (scanResult.ValidDirectories.Count == 0)
+        {
+            var reason = scanResult.Warnings.FirstOrDefault() ?? "影片目录不存在或无法访问";
+            return BadRequest(new { error = $"{reason}。已中止扫描以保护现有片库数据。" });
+        }
+
+        // 校验通过后再保存清理后的目录与无 NFO 开关，避免无效目录覆盖原有设置
+        await _settings.SetManyAsync(new Dictionary<string, string>
+        {
+            ["MovieDirectory"] = normalizedDir,
+            ["ScanNoMetadataMovies"] = scanNoMetadata ? "true" : "false",
+        });
+
+        var (added, updated) = await _movieService.InsertMoviesAsync(scanResult.Movies, request.ScrapeActorInfo, request.ForceUpdate);
+
+        var removed = new List<string>();
+        // 安全守护：仅在全量扫描、无致命错误且所有配置目录均可访问时才执行清理，防止移动硬盘未挂载或目录异常误删全库
+        if (!scanResult.HadFatalError && scanResult.MissingDirectories.Count == 0 && request.DateRange == -1)
+        {
+            var existingCount = await _query.GetCountAsync();
+            if (scanResult.AllImdbIds.Count > 0 || existingCount == 0)
+            {
+                removed = await _movieService.DeleteNonExistentMoviesAsync(scanResult.AllImdbIds);
+            }
+            else
+            {
+                scanResult.Warnings.Add("未扫描到任何视频文件，已跳过自动清理以保护现有记录。");
+            }
+        }
+        else if (scanResult.MissingDirectories.Count > 0)
+        {
+            scanResult.Warnings.Add("存在未挂载或不可访问的影片目录，已跳过自动清理以防止误删。");
+        }
+
+        return Ok(new
+        {
+            scanned = scanResult.Movies.Count,
+            added,
+            updated,
+            removed = removed.Count,
+            total = await _query.GetCountAsync(),
+            warnings = scanResult.Warnings,
+            missingDirectories = scanResult.MissingDirectories,
+        });
     }
     [HttpDelete("{imdbId}")]
     public async Task<ActionResult> Delete(string imdbId)
@@ -99,21 +151,27 @@ public class MoviesController(
     public async Task<ActionResult> OpenFolder(string imdbId)
     {
         var movie = await _query.GetByImdbIdAsync(imdbId);
-        if (movie == null) return NotFound();
+        if (movie == null)
+            return NotFound(new { error = "片库中未找到该影片记录。" });
 
-        var locations = movie.MovieLocation.Split('|', StringSplitOptions.RemoveEmptyEntries);
-        if (locations.Length == 0) return NotFound();
+        var locations = movie.MovieLocation
+            .Split('|', StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim().Trim('"', '\''))
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .ToList();
+        if (locations.Count == 0)
+            return NotFound(new { error = "找不到视频文件或其所在文件夹。" });
 
         var filePath = locations[0];
         if (!System.IO.File.Exists(filePath))
         {
             var dir = System.IO.Path.GetDirectoryName(filePath);
-            if (dir != null && System.IO.Directory.Exists(dir))
+            if (!string.IsNullOrEmpty(dir) && System.IO.Directory.Exists(dir))
             {
-                LaunchExplorer(dir);
+                LaunchExplorer($"\"{dir}\"");
                 return Ok(new { opened = dir });
             }
-            return NotFound();
+            return NotFound(new { error = "找不到视频文件或其所在文件夹。" });
         }
 
         LaunchExplorer($"/select,\"{filePath}\"");
@@ -122,11 +180,32 @@ public class MoviesController(
 
     private static void LaunchExplorer(string arguments)
     {
-        var process = Process.Start("explorer.exe", arguments);
-        if (process != null)
+        try
         {
-            process.WaitForInputIdle(500);
-            SetForegroundWindow(process.MainWindowHandle);
+            var process = Process.Start(new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = arguments,
+                UseShellExecute = true,
+            });
+            if (process != null)
+            {
+                try
+                {
+                    process.WaitForInputIdle(500);
+                    if (process.MainWindowHandle != IntPtr.Zero)
+                        SetForegroundWindow(process.MainWindowHandle);
+                }
+                catch
+                {
+                    // explorer.exe 常由主 Shell 进程接管后立刻退出，忽略等待失败
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Failed to launch explorer with args: {Args}", arguments);
+            throw;
         }
     }
 
@@ -140,4 +219,5 @@ public class ScanRequest
     public int DateRange { get; set; } = -1;
     public bool ScrapeActorInfo { get; set; }
     public bool ForceUpdate { get; set; }
+    public bool? ScanNoMetadataMovies { get; set; }
 }

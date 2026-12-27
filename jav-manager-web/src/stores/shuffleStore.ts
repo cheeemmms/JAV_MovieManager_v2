@@ -10,6 +10,7 @@ interface ShuffleState {
   loading: boolean
   init: () => Promise<void>
   next: () => string | null
+  reset: () => void
 }
 
 function fisherYatesShuffle<T>(arr: T[]): T[] {
@@ -76,5 +77,10 @@ export const useShuffleStore = create<ShuffleState>((set, get) => ({
     saveToStorage(ids, index + 1)
     set({ index: index + 1 })
     return id
+  },
+
+  reset: () => {
+    sessionStore.remove(STORAGE_KEY)
+    set({ ids: [], index: 0, loading: false })
   },
 }))

@@ -32,7 +32,7 @@ public class ScrapeService(AppDbContext _context)
                         ? actor.Name[..actor.Name.IndexOf('（')]
                         : actor.Name;
 
-                    var queryPage = $"https://www.minnano-av.com/search_result.php?search_scope=actress&search_word={cleanActorName}&search=+Go+";
+                    var queryPage = $"https://www.minnano-av.com/search_result.php?search_scope=actress&search_word={Uri.EscapeDataString(cleanActorName)}&search=+Go+";
                     var htmlContent = await httpClient.GetStringAsync(queryPage);
 
                     var htmlDoc = new HtmlDocument();
@@ -46,7 +46,9 @@ public class ScrapeService(AppDbContext _context)
                         var dobInfo = actorInfoPage.SelectSingleNode(".//span[text()='生年月日']/following-sibling::p");
                         var bodyInfo = actorInfoPage.SelectSingleNode(".//span[text()='サイズ']/following-sibling::p");
 
-                        if (dobInfo != null && DateTime.TryParse(dobInfo.InnerText.Trim()[..11], out var dob))
+                        var dobText = dobInfo?.InnerText?.Trim() ?? string.Empty;
+                        var dobSlice = dobText.Length >= 11 ? dobText[..11] : dobText;
+                        if (!string.IsNullOrEmpty(dobSlice) && DateTime.TryParse(dobSlice, out var dob))
                         {
                             actor.DateofBirth = dob.ToString("yyyy-MM-dd");
                         }
@@ -56,12 +58,22 @@ public class ScrapeService(AppDbContext _context)
                             var bodyInfoList = bodyInfo.InnerText.Trim().Split('/');
                             if (bodyInfoList.Length >= 4)
                             {
-                                actor.Height = string.IsNullOrEmpty(bodyInfoList[0].Replace("T", "").Trim())
-                                    ? string.Empty : $"{bodyInfoList[0].Replace("T", "").Trim()}cm";
-                                actor.Cup = bodyInfoList[1].Trim().IndexOf('(') == -1
-                                    ? string.Empty : $"{bodyInfoList[1].Trim()[..(bodyInfoList[1].Trim().IndexOf('(') + 1)]} Cup";
-                                actor.Bust = bodyInfoList[1].Trim().IndexOf('(') == -1
-                                    ? string.Empty : bodyInfoList[1].Replace("B", "").Trim()[..(bodyInfoList[1].Trim().IndexOf('(') - 1)];
+                                var heightVal = bodyInfoList[0].Replace("T", "").Trim();
+                                actor.Height = string.IsNullOrEmpty(heightVal) ? string.Empty : $"{heightVal}cm";
+
+                                var bustPart = bodyInfoList[1].Trim();
+                                var cupMatch = System.Text.RegularExpressions.Regex.Match(bustPart, @"B\s*(\d+)\s*\(\s*([A-Za-z]+)\s*\)");
+                                if (cupMatch.Success)
+                                {
+                                    actor.Bust = cupMatch.Groups[1].Value;
+                                    actor.Cup = $"{cupMatch.Groups[2].Value.ToUpperInvariant()} Cup";
+                                }
+                                else
+                                {
+                                    actor.Bust = bustPart.Replace("B", "").Trim();
+                                    actor.Cup = string.Empty;
+                                }
+
                                 actor.Waist = bodyInfoList[2].Replace("W", "").Trim();
                                 actor.Hips = bodyInfoList[3].Replace("H", "").Trim();
                             }

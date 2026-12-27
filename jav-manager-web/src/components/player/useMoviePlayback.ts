@@ -4,6 +4,7 @@ import { toast } from "sonner"
 import type Artplayer from "artplayer"
 import type { Movie } from "@/types/movie"
 import { useToggleFavorite } from "@/services/movieService"
+import { getMediaUrl } from "@/services/api"
 import { usePlayerStore } from "@/stores/playerStore"
 import { usePlaybackRecording } from "@/hooks/usePlaybackRecording"
 import { isIOS } from "@/lib/utils"
@@ -21,7 +22,10 @@ export function useMoviePlayback(imdbId: string | undefined, movie: Movie | unde
   const [videoError, setVideoError] = useState("")
   const progressRef = useRef(0)
   const hasCheckedHevcRef = useRef(false)
-  const { startRecording, endRecording } = usePlaybackRecording(imdbId ?? "")
+  const { startRecording, endRecording } = usePlaybackRecording(
+    imdbId ?? "",
+    () => progressRef.current
+  )
 
   useEffect(() => {
     if (imdbId) setCurrent(imdbId)
@@ -41,12 +45,25 @@ export function useMoviePlayback(imdbId: string | undefined, movie: Movie | unde
   }, [])
 
   const handleVideoError = useCallback((error: string) => {
-    if (error.includes("code 4") || error.includes("EXTERNAL_RENDERER") || error.includes("SRC_NOT_SUPPORTED")) {
-      setVideoError("该视频为 H.265/HEVC 编码，移动端浏览器通常不支持。请在电脑端播放，或改用支持 HEVC 的播放器。")
-    } else {
-      setVideoError(error)
+    const applyError = (missing: boolean) => {
+      if (missing) {
+        setVideoError("找不到视频文件位置（可能已被移动、重命名或更换盘符）。")
+      } else if (error.includes("code 4") || error.includes("code 3") || error.includes("code 2") || error.includes("EXTERNAL_RENDERER") || error.includes("SRC_NOT_SUPPORTED")) {
+        setVideoError("该视频为 H.265/HEVC 编码，移动端浏览器通常不支持。请在电脑端播放，或改用支持 HEVC 的播放器。")
+      } else {
+        setVideoError(error)
+      }
     }
-  }, [])
+
+    if (!imdbId) {
+      applyError(false)
+      return
+    }
+
+    fetch(getMediaUrl(`/stream/${encodeURIComponent(imdbId)}/info`))
+      .then((res) => applyError(res.status === 404))
+      .catch(() => applyError(false))
+  }, [imdbId])
 
   const handleReady = useCallback((player: Artplayer) => {
     art.current = player

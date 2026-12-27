@@ -17,27 +17,91 @@ public class FileScannerService(XmlProcessor _xmlProcessor)
         @"[\s._\-]*\b(H\s?\d{3}|HEVC|x26[45]|AVC|4K|1080[Pp]|720[Pp]|480[Pp]|60FPS|WEB-?DL|MP4|MKV|AVI|WMV)\b\s*$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+    private static readonly EnumerationOptions SafeRecurseOptions = new()
+    {
+        RecurseSubdirectories = true,
+        IgnoreInaccessible = true,
+        AttributesToSkip = FileAttributes.System,
+    };
+
+    public static List<string> SplitDirectories(string? rootDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(rootDirectory)) return new List<string>();
+        var list = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in rootDirectory.Split('|', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var cleaned = NormalizeDirectoryPath(raw);
+            if (!string.IsNullOrWhiteSpace(cleaned) && seen.Add(cleaned))
+                list.Add(cleaned);
+        }
+        return list;
+    }
+
+    public static string NormalizeDirectoryPath(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        var s = raw.Trim().Trim('"', '\'').Trim();
+        if (s.Length > 3)
+            s = s.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return s;
+    }
+
     public ScanResult ScanFiles(string rootDirectory, int dateRange = -1, bool includeNoMetadata = true)
     {
         var result = new ScanResult();
+        var dirs = SplitDirectories(rootDirectory);
+        if (dirs.Count == 0)
+        {
+            result.HadFatalError = true;
+            result.Warnings.Add("未配置有效的影片目录路径。");
+            return result;
+        }
+
+        foreach (var dir in dirs)
+        {
+            if (Directory.Exists(dir))
+            {
+                result.ValidDirectories.Add(dir);
+            }
+            else
+            {
+                result.MissingDirectories.Add(dir);
+                result.Warnings.Add($"目录不存在或未挂载：{dir}");
+            }
+        }
+
+        if (result.ValidDirectories.Count == 0)
+        {
+            result.HadFatalError = true;
+            return result;
+        }
+
         try
         {
-            var dirs = rootDirectory.Split('|', StringSplitOptions.RemoveEmptyEntries);
-
-            var movieFileIndex = BuildMovieFileIndex(dirs);
+            var movieFileIndex = BuildMovieFileIndex(result.ValidDirectories, result);
 
             var allNfos = new List<string>();
-            foreach (var dir in dirs)
+            foreach (var dir in result.ValidDirectories)
             {
-                allNfos.AddRange(Directory.EnumerateFiles(dir.Trim(), "*.nfo", SearchOption.AllDirectories)
-                    .Where(IsNotPreviewFile));
+                try
+                {
+                    allNfos.AddRange(Directory.EnumerateFiles(dir, "*.nfo", SafeRecurseOptions)
+                        .Where(IsNotPreviewFile));
+                }
+                catch (Exception ex)
+                {
+                    result.HadFatalError = true;
+                    result.Warnings.Add($"遍历目录 NFO 失败（{dir}）：{ex.Message}");
+                    Log.Error(ex, "Error enumerating NFO files in {Dir}", dir);
+                }
             }
 
             var nfosToProcess = dateRange == -1
                 ? allNfos
                 : allNfos.Where(f => File.GetCreationTime(f) >= DateTime.Now.AddDays(-dateRange)).ToList();
 
-            result.Movies = ProcessNfos(nfosToProcess, movieFileIndex, result.AllImdbIds);
+            result.Movies = ProcessNfos(nfosToProcess, movieFileIndex, result.AllImdbIds, result);
 
             if (includeNoMetadata)
             {
@@ -45,9 +109,10 @@ public class FileScannerService(XmlProcessor _xmlProcessor)
             }
 
             // 保护：所有仍存在于磁盘的视频番号都加入 AllImdbIds，避免被清理逻辑误删
+            var allIdSet = new HashSet<string>(result.AllImdbIds, StringComparer.OrdinalIgnoreCase);
             foreach (var key in movieFileIndex.Keys)
             {
-                if (!result.AllImdbIds.Contains(key))
+                if (allIdSet.Add(key))
                     result.AllImdbIds.Add(key);
             }
 
@@ -56,52 +121,64 @@ public class FileScannerService(XmlProcessor _xmlProcessor)
                 foreach (var nfo in allNfos.Except(nfosToProcess))
                 {
                     var imdbId = ExtractImdbIdFromNfo(nfo);
-                    if (!string.IsNullOrEmpty(imdbId))
+                    if (!string.IsNullOrEmpty(imdbId) && allIdSet.Add(imdbId))
                         result.AllImdbIds.Add(imdbId);
                 }
             }
         }
         catch (Exception ex)
         {
-            Log.Error("An error occurs when scanning files!");
-            Log.Error(ex.ToString());
+            result.HadFatalError = true;
+            result.Warnings.Add($"扫描过程出现异常：{ex.Message}");
+            Log.Error(ex, "An error occurs when scanning files");
         }
         return result;
     }
 
-    private Dictionary<string, List<string>> BuildMovieFileIndex(string[] dirs)
+    private Dictionary<string, List<string>> BuildMovieFileIndex(IEnumerable<string> dirs, ScanResult scanResult)
     {
         var index = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var dir in dirs)
         {
-            var files = Directory.EnumerateFiles(dir.Trim(), "*.*", SearchOption.AllDirectories)
-                .Where(f => MovieExtensions.Any(ext => f.EndsWith(ext, StringComparison.OrdinalIgnoreCase)))
-                .Where(IsNotPreviewFile);
-
-            foreach (var file in files)
+            try
             {
-                var fileName = Path.GetFileNameWithoutExtension(file);
-                var imdbId = ExtractImdbId(fileName);
-                if (imdbId != null)
+                var files = Directory.EnumerateFiles(dir, "*.*", SafeRecurseOptions)
+                    .Where(f => MovieExtensions.Any(ext => f.EndsWith(ext, StringComparison.OrdinalIgnoreCase)))
+                    .Where(IsNotPreviewFile);
+
+                foreach (var file in files)
                 {
-                    if (!index.ContainsKey(imdbId))
-                        index[imdbId] = new List<string>();
-                    index[imdbId].Add(file);
+                    var fileName = Path.GetFileNameWithoutExtension(file);
+                    var imdbId = ExtractImdbId(fileName);
+                    if (imdbId != null)
+                    {
+                        if (!index.ContainsKey(imdbId))
+                            index[imdbId] = new List<string>();
+                        index[imdbId].Add(file);
+                    }
                 }
+            }
+            catch (Exception ex)
+            {
+                scanResult.HadFatalError = true;
+                scanResult.Warnings.Add($"遍历目录视频失败（{dir}）：{ex.Message}");
+                Log.Error(ex, "Error enumerating video files in {Dir}", dir);
             }
         }
         return index;
     }
 
-    private List<Movie> ProcessNfos(List<string> nfos, Dictionary<string, List<string>> movieFileIndex, List<string> allImdbIds)
+    private List<Movie> ProcessNfos(
+        List<string> nfos,
+        Dictionary<string, List<string>> movieFileIndex,
+        List<string> allImdbIds,
+        ScanResult scanResult)
     {
         var movies = new List<Movie>();
-        var currentNfo = string.Empty;
-        try
+        foreach (var nfo in nfos)
         {
-            foreach (var nfo in nfos)
+            try
             {
-                currentNfo = nfo;
                 var movie = _xmlProcessor.ParseXmlFile(nfo);
                 if (movie == null) continue;
 
@@ -113,7 +190,7 @@ public class FileScannerService(XmlProcessor _xmlProcessor)
 
                 if (!movieFileIndex.TryGetValue(imdb, out var movieFileLoc) || movieFileLoc.Count == 0)
                 {
-                    Log.Warning("Skipped nfo file: {Nfo} because the movie location is null.", currentNfo);
+                    Log.Warning("Skipped nfo file: {Nfo} because the movie location is null.", nfo);
                     continue;
                 }
 
@@ -138,11 +215,11 @@ public class FileScannerService(XmlProcessor _xmlProcessor)
 
                 movies.Add(movie);
             }
-        }
-        catch (Exception ex)
-        {
-            Log.Error("An error occurs when processing nfo file: {Nfo}", currentNfo);
-            Log.Error(ex.ToString());
+            catch (Exception ex)
+            {
+                scanResult.Warnings.Add($"解析 NFO 失败（{Path.GetFileName(nfo)}）：{ex.Message}");
+                Log.Error(ex, "An error occurs when processing nfo file: {Nfo}", nfo);
+            }
         }
         return movies;
     }
@@ -227,6 +304,6 @@ public class FileScannerService(XmlProcessor _xmlProcessor)
 
     private static bool IsNotPreviewFile(string path)
     {
-        return !path.Contains($"{Path.DirectorySeparatorChar}.preview{Path.DirectorySeparatorChar}");
+        return !path.Contains($"{Path.DirectorySeparatorChar}.preview{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase);
     }
 }
