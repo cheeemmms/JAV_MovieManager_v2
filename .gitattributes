@@ -1,0 +1,23 @@
+# 统一换行符：仓库内文本使用 LF，Windows 脚本保留 CRLF
+* text=auto eol=lf
+
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.sln text eol=crlf
+
+# 二进制文件不做文本转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.7z binary
+*.db binary
+*.sqlite binary
+*.exe binary
+*.dll binary
