@@ -73,6 +73,7 @@ npm run build       # tsc -b && vite build
 
 - 不直接 push `main`；不绕过 PR / CI / Review。
 - 不提交 `.db`、`.env`、证书/密钥、Token、媒体文件、日志、本地临时文件或含个人路径/媒体库信息的截图。
+- 不把 Agent 过程产物（可行性/勘察报告、执行计划、临时脚本与日志）留在工作区根目录或提交入库；过程结论写入 Issue/PR 评论或现有 `memory-bank/` 文档，临时文件放系统临时目录并及时清理。
 - 不升级或新增依赖、不改 lockfile，除非任务契约明确允许。
 - 不擅自修改 `jav-manager-api/Scraper/JavSP/**` 等 vendored 第三方代码。
 - 不改已合入的旧 migration；数据库结构变更需先批准并遵循现有初始化/迁移方式。

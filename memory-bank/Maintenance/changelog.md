@@ -129,7 +129,7 @@
 
 - 当前分支：`main` 已推送至 `origin/master`；最新代码提交 `b82b7ea`（图片路径兜底自愈 + 便携 Python 运行时 + 浏览器动态探测）
 - 已发布 GitHub Release `v3.1.0`（tag 指向 `b82b7ea`；资源 `JAV_MovieManager_v2_v3.1.0.zip` 在独立临时目录全新编译，已校验不含 `Data/Logs/Certs`、`.db/.log/.pfx` 个人数据；SHA256 `0280d78be40059245b42d2201d3be4bbf81daddfca41b3938a545e5659fd68fe`）
-- 工作区代码干净；未跟踪本地文件：`.trae/`、`.workbuddy/`、`_temp_orphan/`、`feasibility-report-javsp-integration.md`、`recon-report-filter-and-search.md`、`recon-report-infantry-domestic-movies.md`（不提交）
+- 工作区代码干净；根目录历史 Agent 报告/执行计划与本地临时目录（`.trae/`、`.workbuddy/`、`_temp_orphan/` 等）已于 2026-12-27 清理，过程产物不留在根目录、不提交
 - 刮削器已改用 `Scraper/Runtime` 便携 Python 运行时（构建生成，不入库）；旧 `Scraper/JavSP/.venv` 已废弃删除，不再依赖本机 Python 路径
 - 改动验证：`npm run build` / `dotnet build` / `build.ps1` 均通过；便携运行时迁移测试、系统 Edge 探测启动、实际 `ToolboxEngine.Start()` 端到端测试、发布包独立临时目录构建均通过
 - 注意：重启托盘程序前需执行 `build.ps1` 更新 `publish/`；`dotnet build` / `npm run build` 只更新开发产物
