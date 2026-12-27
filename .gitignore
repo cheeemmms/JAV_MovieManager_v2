@@ -43,9 +43,13 @@ Desktop.ini
 *.swo
 .vscode/
 
-# ===== Claude Code =====
-CLAUDE.md
-
 # ===== Dev Docs (not for release) =====
 memory-bank/
 *.zip
+
+# ===== Local Workspace / Scratch =====
+.trae/
+.workbuddy/
+_temp_orphan/
+/recon-report-*.md
+/feasibility-report-javsp-integration.md
