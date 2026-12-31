@@ -176,3 +176,4 @@ HTTPS:5000（页面 + API）+ HTTP:5001（媒体）。`Program.cs` 按 `RemoteAc
 | 2026-12-27 | PR #13 squash 合并至 main（`3c38786`）；`publish/` 构建并由维护者测试通过；记忆库同步、session 收尾 |
 | 2026-12-31 | 记忆库状态同步：最新提交 `8807df4`（PR #15）；登记开放任务 Issue #10（v3.3.0 自动检修）；无代码变更 |
 | 2026-12-31 | 实施完成：移除播放进度%与自动续播（方案A）；`fix/remove-playback-progress-resume` 分支，lint/build/dotnet/`build.ps1` 通过并验收 |
+| 2026-12-31 | PR #16 已 squash 合并至 main（`22b306e`） |
