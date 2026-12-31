@@ -226,7 +226,6 @@ public class MovieQueryService(AppDbContext context)
         Year = movie.Year,
         Runtime = movie.Runtime,
         PlayedCount = movie.PlayedCount,
-        Progress = movie.Progress,
         Rating = movie.Rating,
         Favorite = movie.Favorite,
         Actors = movie.MovieActors.Select(ma => ma.Actor.Name).ToList(),

@@ -58,15 +58,6 @@ export function MovieCard({ movie, index = 0, onNavigateStart }: MovieCardProps)
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent
             opacity-0 md:group-hover:opacity-100 transition-opacity duration-300" />
 
-          {movie.progress > 0 && movie.progress < 100 && (
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20">
-              <div
-                className="h-full bg-primary transition-all"
-                style={{ width: `${movie.progress}%` }}
-              />
-            </div>
-          )}
-
           {movie.favorite && (
             <div className="absolute top-2 right-2">
               <Heart className="h-5 w-5 fill-destructive text-destructive drop-shadow" />

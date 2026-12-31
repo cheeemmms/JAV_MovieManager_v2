@@ -16,20 +16,16 @@ export function VideoPlayer() {
   const {
     nativeVideoRef,
     isIosDevice,
-    showResumePrompt,
     hevcWarning,
     videoError,
     setVideoError,
     handleVideoError,
     handleReady,
-    handleResume,
-    handleStartFromBeginning,
-    handleTimeUpdate,
     handleNativeFirstPlay,
     handleEnded,
     handleBack,
     handleToggleFavorite,
-  } = useMoviePlayback(imdbId, movie)
+  } = useMoviePlayback(imdbId)
 
   const primaryActor = movie?.actors?.[0] ?? null
   const { data: sameActorMovies } = useSameActorMovies(primaryActor, imdbId)
@@ -81,7 +77,6 @@ export function VideoPlayer() {
               subtitleUrl={subtitleUrl}
               autoPlay={false}
               onFirstPlay={handleNativeFirstPlay}
-              onTimeUpdate={handleTimeUpdate}
               onEnded={handleEnded}
               onError={handleVideoError}
             />
@@ -91,9 +86,8 @@ export function VideoPlayer() {
               videoUrl={streamUrl}
               posterUrl={posterUrl}
               subtitleUrl={subtitleUrl}
-              autoplay={!showResumePrompt}
+              autoplay
               onReady={handleReady}
-              onTimeUpdate={handleTimeUpdate}
               onEnded={handleEnded}
               onError={handleVideoError}
             />
@@ -107,26 +101,6 @@ export function VideoPlayer() {
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
-
-        <AnimatePresence>
-          {showResumePrompt && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 z-20 flex items-center justify-center bg-black/80"
-            >
-              <div className="rounded-[var(--radius)] border bg-card p-6 max-w-sm text-card-foreground shadow-lg">
-                <p className="text-lg font-semibold">从 {Math.round(movie.progress)}% 继续播放？</p>
-                <p className="mt-2 text-sm text-muted-foreground">该影片有保存的观看进度</p>
-                <div className="mt-5 flex gap-3 justify-end">
-                  <button onClick={handleStartFromBeginning} className="rounded-full border px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">从头播放</button>
-                  <button onClick={handleResume} className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">继续播放</button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         <AnimatePresence>
           {hevcWarning && (

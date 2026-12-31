@@ -6,7 +6,6 @@ interface NativeVideoPlayerProps {
   subtitleUrl?: string
   autoPlay?: boolean
   onFirstPlay?: () => void
-  onTimeUpdate?: (currentTime: number, duration: number) => void
   onEnded?: () => void
   onError?: (error: string) => void
 }
@@ -18,7 +17,7 @@ interface NativeVideoPlayerProps {
  */
 export const NativeVideoPlayer = forwardRef<HTMLVideoElement, NativeVideoPlayerProps>(
   function NativeVideoPlayer(
-    { videoUrl, posterUrl, subtitleUrl, autoPlay = false, onFirstPlay, onTimeUpdate, onEnded, onError },
+    { videoUrl, posterUrl, subtitleUrl, autoPlay = false, onFirstPlay, onEnded, onError },
     ref
   ) {
     return (
@@ -33,10 +32,6 @@ export const NativeVideoPlayer = forwardRef<HTMLVideoElement, NativeVideoPlayerP
         autoPlay={autoPlay}
         crossOrigin="anonymous"
         onPlay={() => onFirstPlay?.()}
-        onTimeUpdate={(e) => {
-          const v = e.currentTarget
-          onTimeUpdate?.(v.currentTime, v.duration || 0)
-        }}
         onEnded={() => onEnded?.()}
         onError={(e) => {
           const err = e.currentTarget.error

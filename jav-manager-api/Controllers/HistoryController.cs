@@ -14,13 +14,12 @@ public class HistoryController(AppDbContext _context, WatchedMovieService _watch
     [HttpPost]
     public async Task<ActionResult> Create([FromBody] CreateHistoryRequest request)
     {
-        var clampedPct = Math.Clamp(request.Percentage, 0, 100);
         var history = new PlaybackHistory
         {
             MovieId = request.MovieId,
             StartedAt = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss"),
             Duration = Math.Max(0, request.Duration),
-            Percentage = clampedPct,
+            Percentage = Math.Clamp(request.Percentage, 0, 100),
             CreatedAt = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss")
         };
 
@@ -31,8 +30,6 @@ public class HistoryController(AppDbContext _context, WatchedMovieService _watch
         if (movie != null)
         {
             movie.PlayedCount++;
-            if (clampedPct > 0)
-                movie.Progress = clampedPct;
             movie.LastPlayedAt = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss");
             await _context.SaveChangesAsync();
 
@@ -52,18 +49,15 @@ public class HistoryController(AppDbContext _context, WatchedMovieService _watch
         var newDuration = Math.Max(history.Duration, request.Duration);
         // 片单累计观看时长：按本次与上次上报的差值增量累加
         var deltaSec = newDuration - history.Duration;
-        var clampedPct = Math.Clamp(request.Percentage, 0, 100);
 
         var now = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss");
         history.EndedAt = now;
         history.Duration = newDuration;
-        history.Percentage = clampedPct;
+        history.Percentage = Math.Clamp(request.Percentage, 0, 100);
 
         var movie = await _context.Movies.FirstOrDefaultAsync(m => m.ImdbId == history.MovieId);
         if (movie != null)
         {
-            if (clampedPct > 0)
-                movie.Progress = clampedPct;
             movie.LastPlayedAt = now;
         }
 

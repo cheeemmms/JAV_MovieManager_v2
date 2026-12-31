@@ -2,14 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import type Artplayer from "artplayer"
-import type { Movie } from "@/types/movie"
 import { useToggleFavorite } from "@/services/movieService"
 import { getMediaUrl } from "@/services/api"
 import { usePlayerStore } from "@/stores/playerStore"
 import { usePlaybackRecording } from "@/hooks/usePlaybackRecording"
 import { isIOS } from "@/lib/utils"
 
-export function useMoviePlayback(imdbId: string | undefined, movie: Movie | undefined) {
+export function useMoviePlayback(imdbId: string | undefined) {
   const navigate = useNavigate()
   const toggleFavorite = useToggleFavorite()
   const setCurrent = usePlayerStore((s) => s.setCurrent)
@@ -17,23 +16,16 @@ export function useMoviePlayback(imdbId: string | undefined, movie: Movie | unde
   const nativeVideoRef = useRef<HTMLVideoElement | null>(null)
   const isIosDevice = useMemo(() => isIOS(), [])
   const hasStartedRecordingRef = useRef(false)
-  const [dismissedFor, setDismissedFor] = useState<string | null>(null)
   const [hevcWarning, setHevcWarning] = useState(false)
   const [videoError, setVideoError] = useState("")
-  const progressRef = useRef(0)
   const hasCheckedHevcRef = useRef(false)
-  const { startRecording, endRecording } = usePlaybackRecording(
-    imdbId ?? "",
-    () => progressRef.current
-  )
+  const { startRecording, endRecording } = usePlaybackRecording(imdbId ?? "")
 
   useEffect(() => {
     if (imdbId) setCurrent(imdbId)
     hasStartedRecordingRef.current = false
     return () => setCurrent(null)
   }, [imdbId, setCurrent])
-
-  const showResumePrompt = dismissedFor !== imdbId && movie != null && movie.progress > 0 && movie.progress < 95
 
   const checkHEVCSupport = useCallback(() => {
     if (hasCheckedHevcRef.current) return
@@ -72,29 +64,6 @@ export function useMoviePlayback(imdbId: string | undefined, movie: Movie | unde
     startRecording()
   }, [checkHEVCSupport, startRecording])
 
-  const handleResume = useCallback(() => {
-    if (isIosDevice) {
-      const video = nativeVideoRef.current
-      if (video && movie) {
-        video.currentTime = (movie.progress / 100) * (video.duration || 0)
-        video.play().catch(() => { /* user gesture required state already satisfied */ })
-      }
-    } else if (art.current && movie) {
-      const seekTime = (movie.progress / 100) * art.current.duration
-      art.current.seek = seekTime
-      art.current.play()
-    }
-    setDismissedFor(imdbId ?? null)
-  }, [movie, imdbId, isIosDevice])
-
-  const handleStartFromBeginning = useCallback(() => {
-    setDismissedFor(imdbId ?? null)
-  }, [imdbId])
-
-  const handleTimeUpdate = useCallback((currentTime: number, duration: number) => {
-    progressRef.current = duration > 0 ? (currentTime / duration) * 100 : 0
-  }, [])
-
   const handleNativeFirstPlay = useCallback(() => {
     if (!hasStartedRecordingRef.current) {
       hasStartedRecordingRef.current = true
@@ -104,11 +73,11 @@ export function useMoviePlayback(imdbId: string | undefined, movie: Movie | unde
   }, [startRecording])
 
   const handleEnded = useCallback(() => {
-    endRecording(100)
+    void endRecording()
   }, [endRecording])
 
   const handleBack = useCallback(() => {
-    endRecording(progressRef.current)
+    void endRecording()
     // POP 返回详情页，保持 网格→详情→播放 的完整后退链；直接打开时回退到详情页
     if (window.history.length > 1) navigate(-1)
     else navigate(`/movie/${imdbId}`)
@@ -163,15 +132,11 @@ export function useMoviePlayback(imdbId: string | undefined, movie: Movie | unde
   return {
     nativeVideoRef,
     isIosDevice,
-    showResumePrompt,
     hevcWarning,
     videoError,
     setVideoError,
     handleVideoError,
     handleReady,
-    handleResume,
-    handleStartFromBeginning,
-    handleTimeUpdate,
     handleNativeFirstPlay,
     handleEnded,
     handleBack,
