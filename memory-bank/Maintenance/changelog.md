@@ -136,7 +136,7 @@
 - 分支保护：`main` 保留至少 1 个 approving review 与 CI 检查（Frontend lint+build / Backend build / Task contract）；已永久关闭 `enforce_admins`（管理员可绕过）
 - PR #16 验证：`npm run lint` / `npm run build` / `dotnet build` / `build.ps1` 均通过，`publish/` 已生成并由维护者验收
 - 开放任务：**Issue #10 OPEN**（v3.3.0 网页一键自动检修与修复，任务契约已建；PR #11 已关闭未合并，仅精选纯 Bug 修复进 PR #13）
-- 分支残留（均已 squash 合并，可安全删除）：本地 `chore/cleanup-root-reports`、`docs/memory-bank-v3.1.1`、`feat/favorite-filter-and-delete`；远程 `origin/docs/memory-bank-v3.1.2`、`origin/fix/remove-playback-progress-resume`（PR #16 合并后可能仍残留）
+- 分支残留：已于 2026-12-31 清理完毕（本地/远程均已删除；历史 squash 合并分支与过期 remote-tracking refs）
 - 刮削器已改用 `Scraper/Runtime` 便携 Python 运行时（构建生成，不入库）；旧 `Scraper/JavSP/.venv` 已废弃删除，不再依赖本机 Python 路径
 - 播放次数/最近观看/时长/观影片单/统计均保留；`Movie.Progress` DB 列保留但不再读写（无迁移）
 - 注意：重启托盘程序前需执行 `build.ps1` 更新 `publish/`；`dotnet build` / `npm run build` 只更新开发产物
@@ -164,4 +164,4 @@
 | 2026-12-27 | PR #13 已 squash 合并至 main（`3c38786`）：从协作者 PR #11 精选 v3.1.2 纯 Bug 修复（扫描容错/防误删、续播进度、Preview 后台释放、演员作品数、播放器 404 区分、图片与路径处理、脚本兼容等；致谢 @tonyfvc2），**不纳入**自动检修/自愈功能与降门槛自动入库规则；原 PR #11 保持关闭未合并；`publish/` 构建并由维护者测试通过；暂定版本 `v3.1.2`（不发布，最新 Release 仍为 `v3.1.0`）；记忆库同步、session 收尾 |
 | 2026-12-31 | 记忆库同步：最新提交校正为 `8807df4`（PR #15）；登记开放任务 Issue #10（v3.3.0 自动检修，PR #11 关闭未合并）；记录已合并可清理的本地/远程分支残留；无代码变更 |
 | 2026-12-31 | 移除 PR #13 引入的播放进度%记录与自动续播（方案A）：后端不再读写 `Movie.Progress`、`MovieViewModel` 去掉 `progress`；前端去掉续播弹窗、进度条、详情页观看进度%与 onTimeUpdate 上报；**保留** 播放次数/最近观看/时长累计/观影片单/统计；DB 列保留不迁移；lint/build/dotnet build/`build.ps1` 均通过并由维护者验收 |
-| 2026-12-31 | PR #16 已 admin squash 合并至 main（`22b306e`）；本地已切回 `main` 并 fast-forward；无新增待解决项，session 收尾 |
+| 2026-12-31 | PR #16 已 admin squash 合并至 main（`22b306e`）；PR #17 记忆库同步已合并（`6119152`）；清理本地/远程已合并分支残留；当前 `main` 干净，无新增待解决项，session 收尾 |
