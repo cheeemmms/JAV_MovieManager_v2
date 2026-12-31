@@ -10,7 +10,6 @@ interface ArtPlayerWrapperProps {
   posterUrl?: string
   subtitleUrl?: string
   autoplay?: boolean
-  onTimeUpdate?: (currentTime: number, duration: number) => void
   onEnded?: () => void
   onReady?: (art: Artplayer) => void
   onError?: (error: string) => void
@@ -30,19 +29,18 @@ export function ArtPlayerWrapper({
   posterUrl,
   subtitleUrl,
   autoplay = false,
-  onTimeUpdate,
   onEnded,
   onReady,
   onError,
 }: ArtPlayerWrapperProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const artRef = useRef<Artplayer | null>(null)
-  const callbacksRef = useRef({ onTimeUpdate, onEnded, onReady, onError })
+  const callbacksRef = useRef({ onEnded, onReady, onError })
   const [thumbState, setThumbState] = useState<{ imdbId: string; config: ThumbConfig } | null>(null)
   const thumbConfig = thumbState?.imdbId === imdbId ? thumbState.config : null
 
   useEffect(() => {
-    callbacksRef.current = { onTimeUpdate, onEnded, onReady, onError }
+    callbacksRef.current = { onEnded, onReady, onError }
   })
 
   useEffect(() => {
@@ -130,9 +128,6 @@ export function ArtPlayerWrapper({
 
     artRef.current = art
 
-    const handleTimeUpdate = () => {
-      callbacksRef.current.onTimeUpdate?.(art.currentTime, art.duration)
-    }
     const handleEnded = () => callbacksRef.current.onEnded?.()
     const handleError = (event: unknown) => {
       const mediaError = art.video?.error
@@ -145,7 +140,6 @@ export function ArtPlayerWrapper({
       callbacksRef.current.onError?.(errMsg)
     }
 
-    art.on("video:timeupdate", handleTimeUpdate)
     art.on("video:ended", handleEnded)
     art.on("video:error", handleError)
 

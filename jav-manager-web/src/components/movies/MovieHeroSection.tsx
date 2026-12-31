@@ -170,21 +170,6 @@ export function MovieHeroSection({
                 )}
               </div>
 
-              {movie.progress > 0 && movie.progress < 100 && (
-                <div className="mt-4">
-                  <div className="flex items-center justify-between text-sm text-muted-foreground mb-1">
-                    <span>观看进度</span>
-                    <span>{Math.round(movie.progress)}%</span>
-                  </div>
-                  <div className="h-1 rounded-full bg-muted overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-primary transition-all"
-                      style={{ width: `${movie.progress}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-
               <Separator className="my-4 md:my-5" />
 
               <div className="flex flex-wrap gap-x-4 md:gap-x-6 gap-y-2.5 md:gap-y-3 text-sm">

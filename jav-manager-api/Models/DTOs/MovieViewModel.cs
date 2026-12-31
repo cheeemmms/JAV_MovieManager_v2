@@ -16,7 +16,6 @@ public class MovieViewModel
     public int Year { get; set; }
     public int Runtime { get; set; }
     public int PlayedCount { get; set; }
-    public double Progress { get; set; }
     public double Rating { get; set; }
     public int Favorite { get; set; }
     public bool HasNfo { get; set; }

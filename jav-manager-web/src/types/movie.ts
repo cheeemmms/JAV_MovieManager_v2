@@ -13,7 +13,6 @@ export interface Movie {
   releaseDate: string
   playedCount: number
   lastPlayedAt: string | null
-  progress: number
   rating: number
   favorite: boolean
   hasNfo: boolean

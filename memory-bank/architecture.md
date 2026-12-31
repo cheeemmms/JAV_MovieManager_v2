@@ -1,7 +1,7 @@
 # 项目架构
 
 > 项目路径：`D:\Personal_file\VibeCoding\Program\JAV_MovieManager_v2`
-> 最后同步：2026-12-27
+> 最后同步：2026-12-31
 
 ---
 
@@ -176,7 +176,8 @@ JAV_MovieManager_v2/
 | PosterFileLocation / FanArtLocation | poster/fanart 路径 |
 | MovieLocation | 视频路径（多个用 `\|` 分隔） |
 | DateAdded / ReleaseDate | 入库/发行日期 |
-| PlayedCount / LastPlayedAt / Progress | 播放统计与续播 |
+| PlayedCount / LastPlayedAt | 播放次数与最近观看（保留） |
+| Progress | **DB 列保留但不再读写**（2026-12-31 起移除进度%记录与自动续播；前端不展示、后端不更新） |
 | Rating / Favorite | 评分/收藏 |
 | HasNfo (INTEGER) | 是否有 NFO；前端骑兵/步兵分类依据 |
 
@@ -191,6 +192,7 @@ JAV_MovieManager_v2/
 ### 3.3 PlaybackHistory
 
 Id, MovieId(FK→Movie.ImdbId), StartedAt, EndedAt, Duration, Percentage, CreatedAt；索引 MovieId/StartedAt。
+- 2026-12-31：`Percentage` 字段与表结构保留，但播放链路不再向 `Movie.Progress` 回写、前端不再按进度续播；`Duration` 仍用于时长累计与观影片单。
 
 ### 3.4 WatchedMovie（观影片单快照）
 

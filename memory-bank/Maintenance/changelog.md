@@ -128,16 +128,17 @@
 
 ---
 
-## 四、当前工作区状态（2026-12-27）
+## 四、当前工作区状态（2026-12-31）
 
-- 当前分支：`main`（与 `origin/main` 同步，最新提交 `3c38786`：PR #13 精选 v3.1.2 纯 Bug 修复已合并；此前 PR #7 收藏筛选一键开关与详情页回收站删除，Issue #6 已完成并合并）
+- 当前分支：`fix/remove-playback-progress-resume`（基于 `main` @ `8807df4`；移除播放进度%与自动续播，维护者验收通过后 push 并开 PR）
 - 远程分支：`origin/main`（历史文档中 `origin/master` 为误写，已校正）
 - 版本状态：当前暂定版本 `v3.1.2`，**未发布**（未创建 tag / GitHub Release）；GitHub Release 最新仍为 `v3.1.0`（tag 指向 `b82b7ea`；资源 `JAV_MovieManager_v2_v3.1.0.zip` 在独立临时目录全新编译，已校验不含 `Data/Logs/Certs`、`.db/.log/.pfx` 个人数据；SHA256 `0280d78be40059245b42d2201d3be4bbf81daddfca41b3938a545e5659fd68fe`）
 - 分支保护：`main` 保留至少 1 个 approving review 与 CI 检查（Frontend lint+build / Backend build / Task contract）；已永久关闭 `enforce_admins`（管理员可绕过）
-- 工作区代码干净；根目录历史 Agent 报告/执行计划与本地临时目录（`.trae/`、`.workbuddy/`、`_temp_orphan/` 等）已于 2026-12-27 清理，过程产物不留在根目录、不提交
+- 本分支改动：功能 11 文件 + 记忆库 4 文件；`npm run lint` / `npm run build` / `dotnet build` / `build.ps1` 均通过，`publish/` 已生成并由维护者验收
+- 开放任务：**Issue #10 OPEN**（v3.3.0 网页一键自动检修与修复，任务契约已建；PR #11 已关闭未合并，仅精选纯 Bug 修复进 PR #13）
+- 分支残留（均已 squash 合并，可安全删除）：本地 `chore/cleanup-root-reports`、`docs/memory-bank-v3.1.1`、`feat/favorite-filter-and-delete`；远程 `origin/docs/memory-bank-v3.1.2`
 - 刮削器已改用 `Scraper/Runtime` 便携 Python 运行时（构建生成，不入库）；旧 `Scraper/JavSP/.venv` 已废弃删除，不再依赖本机 Python 路径
-- 改动验证：`npm run lint` / `npm run build` / `dotnet build` 均通过；另用临时数据库与临时影片目录完成删除接口集成测试（独立目录全部关联文件移入回收站并清理目录；共享目录仅删除目标影片文件）
-- 发布验证：已执行 `build.ps1` 生成 `publish/`（前端/API/托盘/便携 Python 运行时），维护者测试通过；`publish/api/Data`、`Logs`、`Certs` 由构建脚本保留
+- 播放次数/最近观看/时长/观影片单/统计均保留；`Movie.Progress` DB 列保留但不再读写（无迁移）
 - 注意：重启托盘程序前需执行 `build.ps1` 更新 `publish/`；`dotnet build` / `npm run build` 只更新开发产物
 
 ---
@@ -161,3 +162,5 @@
 | 2026-12-27 | 阶段 V：Issue #6 收藏筛选一键开关 + 详情页回收站删除（关联文件/共享目录安全）；验证 lint/build/dotnet build 与临时片库集成测试 |
 | 2026-12-27 | PR #7 合并至 main（squash `3d148ea`）；当前暂定版本 `v3.1.1`（不发布，最新 Release 仍为 `v3.1.0`）；已执行 `build.ps1` 发布 `publish/` 并通过维护者测试；记忆库同步 |
 | 2026-12-27 | PR #13 已 squash 合并至 main（`3c38786`）：从协作者 PR #11 精选 v3.1.2 纯 Bug 修复（扫描容错/防误删、续播进度、Preview 后台释放、演员作品数、播放器 404 区分、图片与路径处理、脚本兼容等；致谢 @tonyfvc2），**不纳入**自动检修/自愈功能与降门槛自动入库规则；原 PR #11 保持关闭未合并；`publish/` 构建并由维护者测试通过；暂定版本 `v3.1.2`（不发布，最新 Release 仍为 `v3.1.0`）；记忆库同步、session 收尾 |
+| 2026-12-31 | 记忆库同步：最新提交校正为 `8807df4`（PR #15）；登记开放任务 Issue #10（v3.3.0 自动检修，PR #11 关闭未合并）；记录已合并可清理的本地/远程分支残留；无代码变更 |
+| 2026-12-31 | 移除 PR #13 引入的播放进度%记录与自动续播（方案A）：后端不再读写 `Movie.Progress`、`MovieViewModel` 去掉 `progress`；前端去掉续播弹窗、进度条、详情页观看进度%与 onTimeUpdate 上报；**保留** 播放次数/最近观看/时长累计/观影片单/统计；DB 列保留不迁移；lint/build/dotnet build/`build.ps1` 均通过并由维护者验收 |
